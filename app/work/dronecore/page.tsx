@@ -13,10 +13,10 @@ export const metadata: Metadata = {
   alternates: { canonical: '/work/dronecore' },
 };
 
-// Every figure below is from dronecore's signed evidence matrix and docs (release 0.6.0).
+// Every figure below is from dronecore's signed evidence matrix and docs (release 0.9.0 and later navigation work, 4 Dec 2026).
 const PIPELINE = [
   ['Sense', 'IMU, barometer, compass, GNSS, optical flow, lidar, camera ring, pad camera, battery'],
-  ['Estimate', 'Mahony attitude filter and per-axis Kalman filters: pose, velocity and their uncertainty'],
+  ['Estimate', 'Mahony attitude filter and per-axis Kalman filters: pose, velocity and their uncertainty. With GNSS off, stereo-inertial navigation'],
   ['Judge', 'Navigation confidence grade, sensor and motor health, energy reserve, onboard wind estimate'],
   ['Decide', 'Supervisor and recovery evaluator; every choice written as a decision record'],
   ['Plan', '3D A* routes, 10 Hz conflict checks, local re-planning, evasion of tracked objects'],
@@ -27,8 +27,9 @@ const PIPELINE = [
 const EVIDENCE = [
   ['Demonstrations (14 scenarios over seeds)', '42/42', '48/48', '—', '—'],
   ['Safety cases (link cut, kill, freeze, hang, mode, glitch, supervisor)', '—', '17/17', '—', '—'],
-  ['Precision landing within 0.5 m', '—', '28/30', '—', '—'],
-  ['Committed stop (obstacle inside braking distance)', '24/24', '11/15', '—', '—'],
+  ['Precision landing within 0.5 m', '—', '27/30', '—', '—'],
+  ['Committed stop (obstacle inside braking distance)', '24/24', '16/30', '—', '—'],
+  ['GNSS-denied navigation (all trials, stress runs included)', '47/52', '79/90', '—', '—'],
 ];
 
 const GALLERY = [
@@ -63,10 +64,10 @@ const BUGS = [
 
 const LIMITS = [
   'Nothing has flown on a real aircraft; no hardware-in-the-loop or bench results exist yet.',
-  'The camera and lidar are behavioural models: no real images or point clouds, no real drivers.',
+  'The obstacle lidar and object camera are behavioural models: no real point clouds, no real drivers.',
   'Airframe parameters are estimates, not identified from flight logs.',
-  'No visual-inertial odometry; GNSS-denied flight relies on optical flow in simulation only.',
-  'No ROS 2 bridge yet; integration is MAVLink only.',
+  'GNSS-denied navigation has run on recorded data, SITL and rendered images, never on a real aircraft’s cameras and IMU.',
+  'ROS 2 nodes cover onboard navigation; the rest integrates over MAVLink only.',
   'Python, not measured on a companion computer (13–29× real time on a laptop).',
 ];
 
@@ -75,6 +76,7 @@ const NEXT = [
   'Tethered hop, then short line flights, each gated by a signed record of the previous stage',
   'System identification of the airframe from logs, then re-validating the simulation against it',
   'A real lidar driver and camera detector on the companion computer',
+  'Timing the onboard navigation on a Raspberry Pi 5',
 ];
 
 function H2({ id, children }: { id: string; children: React.ReactNode }) {
@@ -100,7 +102,7 @@ export default function DronecorePage() {
 
       <header className="grid lg:grid-cols-12 gap-10 lg:gap-8 items-start">
         <div className="lg:col-span-6">
-          <p className="font-mono text-xs uppercase tracking-wider text-accent mb-4">Case study · personal project · Nov 2026 – present</p>
+          <p className="font-mono text-xs uppercase tracking-wider text-accent mb-4">Case study · personal project · Jun 2026 – present</p>
           <h1 className="font-serif font-light tracking-[-0.03em] leading-[0.95] text-[clamp(3rem,8vw,6rem)]">dronecore</h1>
           <p className="mt-6 font-serif text-2xl leading-snug tracking-tight">An onboard autonomy and validation engine for multirotor drones.</p>
           <p className="mt-5 leading-relaxed text-ink/85 max-w-xl">
@@ -242,7 +244,14 @@ export default function DronecorePage() {
         </div>
         <p className="mt-4 text-sm text-ink/75 leading-relaxed max-w-3xl">
           A result counts only if its record is HMAC-signed and matches its tier; each cell is reported with a 95% confidence interval in
-          the project. 1,782 automated tests run in CI with ruff, mypy --strict, CodeQL and dependency audits.
+          the project. More than 2,000 automated tests, ruff, mypy --strict and dependency audits are run locally; the GitHub Actions
+          workflows are switched off for now.
+        </p>
+        <p className="mt-3 text-sm text-ink/75 leading-relaxed max-w-3xl">
+          With GNSS off: 0.05–0.15 m trajectory error on three recorded EuRoC drone sequences; through ROS 2 nodes on ArduCopter SITL,
+          three 20 m squares held within 0.85 m and both camera-blackout trials landed without crashing; 4 of 5 trials passed on
+          Gazebo-rendered images (flat textured ground, with the simulator’s own acceleration in place of the camera-bar
+          accelerometer). PX4 with clock synchronisation passed 4 of 5, then only 2 of 5 when flown again.
         </p>
       </section>
 
@@ -315,8 +324,8 @@ export default function DronecorePage() {
       <section className="mt-24 border-t border-rule pt-8 grid md:grid-cols-12 gap-6 text-sm">
         <p className="md:col-span-4 font-mono text-xs uppercase tracking-wider text-muted">Stack</p>
         <p className="md:col-span-8 leading-relaxed">
-          Python 3.11–3.12, NumPy, shapely, pydantic, pymavlink (MAVLink v2), ArduCopter and PX4 SITL in WSL2, three.js viewer, GitHub
-          Actions. The repository is private; code walkthroughs are available on request.
+          Python 3.11–3.12, NumPy, OpenCV, shapely, pydantic, pymavlink (MAVLink v2), ROS 2 Jazzy, Gazebo, ArduCopter and PX4 SITL in
+          WSL2, three.js viewer, GitHub Actions. The repository is private; code walkthroughs are available on request.
         </p>
       </section>
     </article>

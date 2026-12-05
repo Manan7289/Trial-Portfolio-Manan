@@ -32,7 +32,7 @@ npm run lint
 
 Every figure on the site comes from a project's own records:
 
-- **dronecore:** the signed evidence matrix and docs in the private dronecore repository (release 0.6.0).
+- **dronecore:** the signed evidence matrix and docs in the private dronecore repository (release 0.9.0 and later navigation work, 4 Dec 2026).
 - **CadastraAI:** the README of `github.com/Manan7289/CADASTRALAI`.
 - **Depth Wizard:** the project README (benchmark table and height bands).
 

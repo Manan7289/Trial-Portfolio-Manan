@@ -4,10 +4,10 @@ import { SectionHead } from './ui/Section';
 import { Reveal, StaggerContainer, staggerItem } from './ui/InteractiveEffects';
 
 const skills: { group: string; items: string[] }[] = [
-  { group: 'Autonomy', items: ['MAVLink v2', 'PX4 and ArduPilot (SITL)', 'Kalman and complementary filters', 'A* planning', 'minimum-jerk trajectories', 'cascaded PID control', 'fault detection and recovery'] },
+  { group: 'Autonomy', items: ['MAVLink v2', 'PX4 and ArduPilot (SITL)', 'Kalman and complementary filters', 'stereo-inertial navigation', 'A* planning', 'minimum-jerk trajectories', 'cascaded PID control', 'fault detection and recovery'] },
   { group: 'Vision and ML', items: ['PyTorch', 'TensorFlow', 'scikit-learn', 'instance and semantic segmentation', 'monocular depth estimation', 'geospatial data'] },
   { group: 'Languages', items: ['Python (primary)', 'C++', 'Java', 'TypeScript / JavaScript', 'SQL'] },
-  { group: 'Tools', items: ['Git and GitHub Actions', 'Linux and WSL2', 'pytest and mypy', 'FastAPI and Flask', 'three.js', 'AWS (Academy)'] },
+  { group: 'Tools', items: ['Git and GitHub Actions', 'Linux and WSL2', 'ROS 2 and Gazebo', 'pytest and mypy', 'FastAPI and Flask', 'three.js', 'AWS (Academy)'] },
 ];
 
 const practice = [
