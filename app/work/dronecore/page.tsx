@@ -247,12 +247,32 @@ export default function DronecorePage() {
           the project. More than 2,000 automated tests, ruff, mypy --strict and dependency audits are run locally; the GitHub Actions
           workflows are switched off for now.
         </p>
-        <p className="mt-3 text-sm text-ink/75 leading-relaxed max-w-3xl">
-          With GNSS off: 0.05–0.15 m trajectory error on three recorded EuRoC drone sequences; through ROS 2 nodes on ArduCopter SITL,
-          three 20 m squares held within 0.85 m and both camera-blackout trials landed without crashing; 4 of 5 trials passed on
-          Gazebo-rendered images (flat textured ground, with the simulator’s own acceleration in place of the camera-bar
-          accelerometer). PX4 with clock synchronisation passed 4 of 5, then only 2 of 5 when flown again.
-        </p>
+        <h3 className="mt-10 font-serif text-2xl tracking-tight">With GNSS off</h3>
+        <ul className="mt-3 list-disc pl-5 space-y-2 text-sm text-ink/75 leading-relaxed max-w-3xl">
+          <li>
+            Recorded data: 0.05–0.15 m trajectory error on three EuRoC drone sequences. Loop closure, off by default, lowered it by
+            8.5–17%, but 11 of the 43 closures it accepted there were false (more than 0.5 m or 3° off).
+          </li>
+          <li>
+            ArduCopter SITL through ROS 2 nodes: three 20 m squares held within 0.85 m, and both camera-blackout trials landed
+            without crashing.
+          </li>
+          <li>
+            PX4 SITL: 5 of 5 passed on 28 Nov 2026. Three 20 m squares held within 0.4 m, and both blackout trials landed without a
+            hard touchdown, although PX4’s position estimate drifted 48–64 m after vision was lost. With a later clock-synchronisation
+            option on, PX4 passed 4 of 5, then only 2 of 5 when flown again.
+          </li>
+          <li>
+            Those SITL flights use a synthetic stereo camera built from the simulator’s truth. On Gazebo-rendered images, 4 of 5
+            trials passed (flat textured ground, with the simulator’s own acceleration in place of the camera-bar accelerometer).
+          </li>
+          <li>
+            Timing on a laptop, not yet a companion computer: the vision front end took 9–11 ms per EuRoC frame with its stereo
+            back-check off and 15–17 ms with it on; none of 27,825 distance-map updates took more than 5 ms. Median delay to the
+            autopilot was 14–19 ms with the synthetic camera, which skips image processing, and 55–75 ms with rendered images. With
+            processing slowed 3x, 5 of 5 trials passed once backlog shedding was added (1 of 5 before it).
+          </li>
+        </ul>
       </section>
 
       <section className="mt-24" aria-labelledby="demos">

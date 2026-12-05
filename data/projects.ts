@@ -63,9 +63,9 @@ export const PROJECTS: Project[] = [
     tag: 'Personal project · part of dronecore · simulation and SITL, not yet flown',
     inProgress: true,
     summary:
-      'Lets the drone fly with GNSS off. A stereo-inertial error-state Kalman filter with an OpenCV front end estimates position onboard, an integrity guard grades the estimate and lands when vision is lost, and the result goes to ArduCopter as MAVLink ODOMETRY through ROS 2 Jazzy nodes, which also build a local obstacle map. Next: timing on a Raspberry Pi 5 and a bench test on real hardware.',
+      'Lets the drone fly with GNSS off. A stereo-inertial error-state Kalman filter with an OpenCV front end estimates position onboard, an integrity guard grades the estimate and lands when vision is lost, and the result goes to ArduCopter as MAVLink ODOMETRY through ROS 2 Jazzy nodes, which also build a local obstacle map. PX4 SITL has flown on the same estimate: 5 of 5 trials passed, but only 2 of 5 on a later re-flight with a new clock-synchronisation option on. Next: timing on a Raspberry Pi 5 and a bench test on real hardware.',
     role: 'Personal project, Nov 2026 – present',
-    tech: ['Python', 'NumPy', 'OpenCV', 'ROS 2 Jazzy', 'Gazebo', 'MAVLink', 'ArduPilot'],
+    tech: ['Python', 'NumPy', 'OpenCV', 'ROS 2 Jazzy', 'Gazebo', 'MAVLink', 'ArduPilot', 'PX4'],
     metrics: ['0.05–0.15 m ATE on EuRoC', '3/3 GNSS-off squares within 0.85 m (SITL, ROS 2)', '4/5 trials on Gazebo-rendered images'],
     capabilities: ['State estimation', 'Computer vision', 'MAVLink, PX4, ArduPilot', 'Validation and testing'],
   },
