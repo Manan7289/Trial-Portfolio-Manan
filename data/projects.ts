@@ -1,6 +1,6 @@
 /**
  * Projects shown in the Work section. Every figure is traced in the resume's SOURCES table
- * (internship workspace, resume_v5/README.md): dronecore's signed evidence matrix, the CADASTRALAI
+ * (internship workspace, resume_v5/README.md): dronecore's signed evidence matrix, the Aiml_project (CadastraAI)
  * README and the Depth Wizard (SIH_P2) README.
  */
 
@@ -78,9 +78,9 @@ export const PROJECTS: Project[] = [
       'Turns drone orthoimagery into building footprints, roads, land use and parcel polygons, flags encroachments, and exports GIS files after review in a web workbench. I built the Flask backend and integrated the team’s models.',
     role: 'Backend and model integration (team of students)',
     tech: ['Python', 'PyTorch', 'Mask R-CNN', 'SegFormer', 'U-Net', 'Flask', 'Leaflet'],
-    metrics: ['Building IoU 0.52 → 0.81', 'Land cover mIoU 0.67', '288 roofs · 266 parcels'],
+    metrics: ['Building IoU 0.52 → 0.81', 'Inria IoU 0.748 → 0.795', 'UAVid mIoU 0.634 → 0.700'],
     capabilities: ['Computer vision', 'Geospatial', 'Backend and APIs'],
-    repo: 'https://github.com/Manan7289/CADASTRALAI',
+    repo: 'https://github.com/Manan7289/Aiml_project',
   },
   {
     id: 'depth',

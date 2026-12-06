@@ -27,6 +27,8 @@ const RESULTS = [
   ['Roof segmentation (Mask R-CNN, fine-tuned on Indian roofs)', 'building IoU 0.52 → 0.81 on held-out Indian crops'],
   ['Land cover (SegFormer-B2, OpenEarthMap)', 'validation mIoU 0.67'],
   ['Parcel boundaries (U-Net ResNet34, Dutch cadastre → Indian plots)', 'boundary F-score 0.49 → 0.61'],
+  ['Course study: Inria buildings (SegFormer-B2 + edge head)', 'test IoU 0.748 → 0.795 on 25 held-out tiles (both with test-time augmentation), 95% CI for the gain 0.041 to 0.055'],
+  ['Course study: UAVid drone scenes (SegFormer-B2)', 'test mIoU 0.634 → 0.700 on the official 150-frame split'],
   ['Backend (Flask)', 'end-to-end API test with 46 checks'],
 ];
 
@@ -79,7 +81,7 @@ export default function CadastraDemo() {
           </p>
         </div>
         <div>
-          <h4 className="font-mono text-xs uppercase tracking-wider text-muted mb-3">Team model results (held-out data)</h4>
+          <h4 className="font-mono text-xs uppercase tracking-wider text-muted mb-3">Model results (held-out data)</h4>
           <dl className="text-sm">
             {RESULTS.map(([k, v]) => (
               <div key={k} className="py-2.5 border-t border-rule last:border-b">
