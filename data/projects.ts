@@ -46,7 +46,7 @@ export const PROJECTS: Project[] = [
       'Onboard autonomy and validation engine for multirotors. It grades how well the aircraft knows where it is, detects sensor, motor and battery faults, estimates wind, and chooses between returning, diverting or landing, recording why. The same navigator flies a 6-DOF simulation and real PX4 and ArduPilot firmware in software-in-the-loop.',
     role: 'Personal project, Jun 2026 – present',
     tech: ['Python', 'MAVLink v2', 'PX4', 'ArduPilot', 'NumPy', 'three.js'],
-    metrics: ['48/48 SITL demo runs', '17/17 SITL safety cases', '2,000+ tests'],
+    metrics: ['48/48 SITL demo runs', '17/17 SITL safety cases', '2,500+ tests'],
     capabilities: ['Autonomy and decisions', 'State estimation', 'Planning and control', 'MAVLink, PX4, ArduPilot', 'Validation and testing'],
     href: '/work/dronecore',
     thumb: {
@@ -63,10 +63,10 @@ export const PROJECTS: Project[] = [
     tag: 'Personal project · part of dronecore · simulation and SITL, not yet flown',
     inProgress: true,
     summary:
-      'Lets the drone fly with GNSS off. A stereo-inertial error-state Kalman filter with an OpenCV front end estimates position onboard, an integrity guard grades the estimate and lands when vision is lost, and the result goes to ArduCopter as MAVLink ODOMETRY through ROS 2 Jazzy nodes, which also build a local obstacle map. PX4 SITL has flown on the same estimate: 5 of 5 trials passed, but only 2 of 5 on a later re-flight with a new clock-synchronisation option on. Next: timing on a Raspberry Pi 5 and a bench test on real hardware.',
+      'Lets the drone fly with GNSS off. A stereo-inertial error-state Kalman filter with an OpenCV front end estimates position onboard, an integrity guard grades the estimate and lands when vision is lost, and ArduCopter (through ROS 2 Jazzy nodes) and PX4 fly on the result in SITL over MAVLink. PX4 passed 5 of 5 trials, but only 2 of 5 on a later re-flight with a new clock-synchronisation option on. A newer long-range mode (downward optical flow, map matching, spoofing checks) passes 9 of 12 conditions in simulation; its 1 km SITL legs have not passed yet. Next: fix that, then a bench test on real hardware.',
     role: 'Personal project, Nov 2026 – present',
     tech: ['Python', 'NumPy', 'OpenCV', 'ROS 2 Jazzy', 'Gazebo', 'MAVLink', 'ArduPilot', 'PX4'],
-    metrics: ['0.05–0.15 m ATE on EuRoC', '3/3 GNSS-off squares within 0.85 m (SITL, ROS 2)', '4/5 trials on Gazebo-rendered images'],
+    metrics: ['0.05–0.15 m ATE on EuRoC', '3/3 GNSS-off squares within 0.85 m (SITL, ROS 2)', '9/12 GNSS-denied conditions (simulation)'],
     capabilities: ['State estimation', 'Computer vision', 'MAVLink, PX4, ArduPilot', 'Validation and testing'],
   },
   {

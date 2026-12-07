@@ -13,10 +13,10 @@ export const metadata: Metadata = {
   alternates: { canonical: '/work/dronecore' },
 };
 
-// Every figure below is from dronecore's signed evidence matrix and docs (release 0.9.0 and later navigation work, 4 Dec 2026).
+// Every figure below is from dronecore's signed evidence matrix and docs (release 0.9.0, later navigation work and GNSS-denied stages G0–G7, 7 Dec 2026).
 const PIPELINE = [
   ['Sense', 'IMU, barometer, compass, GNSS, optical flow, lidar, camera ring, pad camera, battery'],
-  ['Estimate', 'Mahony attitude filter and per-axis Kalman filters: pose, velocity and their uncertainty. With GNSS off, stereo-inertial navigation'],
+  ['Estimate', 'Mahony attitude filter and per-axis Kalman filters: pose, velocity and their uncertainty. With GNSS off, stereo-inertial navigation, or downward flow and map fixes at height'],
   ['Judge', 'Navigation confidence grade, sensor and motor health, energy reserve, onboard wind estimate'],
   ['Decide', 'Supervisor and recovery evaluator; every choice written as a decision record'],
   ['Plan', '3D A* routes, 10 Hz conflict checks, local re-planning, evasion of tracked objects'],
@@ -29,7 +29,7 @@ const EVIDENCE = [
   ['Safety cases (link cut, kill, freeze, hang, mode, glitch, supervisor)', '—', '17/17', '—', '—'],
   ['Precision landing within 0.5 m', '—', '27/30', '—', '—'],
   ['Committed stop (obstacle inside braking distance)', '24/24', '16/30', '—', '—'],
-  ['GNSS-denied navigation (all trials, stress runs included)', '47/52', '79/90', '—', '—'],
+  ['GNSS-denied navigation (all trials, stress runs included)', '151/179', '81/97', '—', '—'],
 ];
 
 const GALLERY = [
@@ -67,11 +67,13 @@ const LIMITS = [
   'The obstacle lidar and object camera are behavioural models: no real point clouds, no real drivers.',
   'Airframe parameters are estimates, not identified from flight logs.',
   'GNSS-denied navigation has run on recorded data, SITL and rendered images, never on a real aircraft’s cameras and IMU.',
+  'Long-range navigation passes in simulation only: its 1 km legs on autopilot SITL have all missed.',
   'ROS 2 nodes cover onboard navigation; the rest integrates over MAVLink only.',
   'Python, not measured on a companion computer (13–29× real time on a laptop).',
 ];
 
 const NEXT = [
+  'Correct the downward flow for the aircraft’s full rotation, then fly the 1 km SITL legs again',
   'Bench test on a real Pixhawk 6C with propellers off, using the staged field programme already in the code',
   'Tethered hop, then short line flights, each gated by a signed record of the previous stage',
   'System identification of the airframe from logs, then re-validating the simulation against it',
@@ -244,7 +246,7 @@ export default function DronecorePage() {
         </div>
         <p className="mt-4 text-sm text-ink/75 leading-relaxed max-w-3xl">
           A result counts only if its record is HMAC-signed and matches its tier; each cell is reported with a 95% confidence interval in
-          the project. More than 2,000 automated tests, ruff, mypy --strict and dependency audits are run locally; the GitHub Actions
+          the project. More than 2,500 automated tests, ruff, mypy --strict and dependency audits are run locally; the GitHub Actions
           workflows are switched off for now.
         </p>
         <h3 className="mt-10 font-serif text-2xl tracking-tight">With GNSS off</h3>
@@ -271,6 +273,27 @@ export default function DronecorePage() {
             back-check off and 15–17 ms with it on; none of 27,825 distance-map updates took more than 5 ms. Median delay to the
             autopilot was 14–19 ms with the synthetic camera, which skips image processing, and 55–75 ms with rendered images. With
             processing slowed 3x, 5 of 5 trials passed once backlog shedding was added (1 of 5 before it).
+          </li>
+        </ul>
+        <h3 className="mt-10 font-serif text-2xl tracking-tight">Long range, at height</h3>
+        <ul className="mt-3 list-disc pl-5 space-y-2 text-sm text-ink/75 leading-relaxed max-w-3xl">
+          <li>
+            Added to the filter: downward optical flow, barometer, rangefinder and compass, with map and terrain matching, a check of
+            GNSS against odometry to catch spoofing, and a gate that blocks flow over water.
+          </li>
+          <li>
+            In dronecore’s own simulator, 9 of 12 GNSS-denied conditions passed all 10 trials, including jamming, spoofing, fog, night
+            (synthetic thermal images only) and compass disturbance. Missed: cold start (0 of 10), water in wind (0 of 10) and low
+            altitude (9 of 10).
+          </li>
+          <li>
+            Simulated 5 km legs: drift of 1.4–1.6% of the distance without map fixes. With them, the worst error was 12–19 m, so 2 of
+            3 runs met the 15 m target.
+          </li>
+          <li>
+            Autopilot SITL: when the camera went dark, the companion commanded a landing within 0.11 s of declaring its estimate lost
+            (2 of 2). Every 1 km leg missed (ArduCopter, PX4 and rendered images), and each time the companion called a landing. The
+            main cause found: the downward flow reads wrong while the aircraft pitches or rolls.
           </li>
         </ul>
       </section>
