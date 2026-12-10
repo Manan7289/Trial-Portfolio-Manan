@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // the immersive prototype was reviewed at /v4 before it became the home page
+  async redirects() {
+    return [{ source: '/v4', destination: '/', permanent: false }];
+  },
 };
 
 export default nextConfig;

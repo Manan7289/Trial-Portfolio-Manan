@@ -209,6 +209,47 @@ html[data-v4='3d'] .v4-flight {
   height: 560vh;
   padding: 0;
 }
+/* chapters 02–04: each holds the camera on its exhibit for a few screens */
+.v4-chapter {
+  padding: 10vh var(--v4-pad);
+}
+html[data-v4='3d'] .v4-chapter {
+  height: 300vh;
+  padding: 0;
+}
+.v4-result-2 {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.v4-result-2 span {
+  font-weight: 400;
+  color: var(--v4-ink-2);
+}
+/* still version only: the project's own images beside the text */
+.v4-still-fig {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  max-width: 34rem;
+  margin-top: 1.5rem;
+}
+.v4-still-fig img {
+  width: 100%;
+  height: auto;
+  background: #e6e3db;
+}
+html[data-v4='3d'] .v4-still-fig,
+html[data-v4='3d'] .v4-poster {
+  display: none;
+}
+.v4-poster {
+  display: block;
+  width: 100%;
+  max-width: 52rem;
+  height: auto;
+  margin-top: 2rem;
+}
 html[data-v4='3d'] .v4-sticky {
   position: sticky;
   top: 0;
@@ -273,7 +314,11 @@ html[data-v4='3d'] .v4-readout {
     display: none;
   }
   /* absolute inside the sticky panel, so it shows only while the flight chapter is on screen */
-  html[data-v4='3d'] .v4-flight .v4-caption {
+  html[data-v4='3d'] .v4-result-2 {
+    display: none;
+  }
+  html[data-v4='3d'] .v4-flight .v4-caption,
+  html[data-v4='3d'] .v4-chapter .v4-caption {
     display: block;
     position: absolute;
     left: var(--v4-pad);
@@ -342,14 +387,6 @@ html:not([data-v4='3d']) .v4-cue {
   font-size: 0.9375rem;
   line-height: 1.6;
   color: var(--v4-ink-2);
-}
-.v4-foot {
-  margin-top: 2.5rem;
-  font-size: 0.75rem;
-  color: var(--v4-ink-3);
-}
-.v4-foot a {
-  text-decoration: underline;
 }
 
 /* labels projected from the 3D scene: JS sets transform to the anchor point; the text sits up and to the right */

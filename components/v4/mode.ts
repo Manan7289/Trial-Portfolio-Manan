@@ -1,8 +1,8 @@
 /**
  * Whether the immersive 3D runs, as an external store for useSyncExternalStore.
- * By default 3D runs only with WebGL 2, without prefers-reduced-motion, without Save-Data, on a device with more than
- * two cores and more than 2 GB of memory (where the browser says). The header toggle overrides that either way: "off"
- * always gives the still version; "on" is an explicit opt-in that still requires WebGL 2.
+ * By default 3D runs wherever the browser has WebGL 2 (Manan's choice, 2026-12-11: always open in 3D, also with
+ * prefers-reduced-motion; reduced motion only skips the intro animation). The header toggle overrides that: "off"
+ * gives the still version until it is turned back on.
  */
 export type Mode = 'pending' | '3d' | 'still';
 
@@ -24,34 +24,21 @@ export function hasWebGL2() {
   return webgl;
 }
 
-export function deviceCapable() {
-  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  if (nav.connection?.saveData) return false;
-  if ((nav.hardwareConcurrency ?? 4) <= 2) return false;
-  if ((nav.deviceMemory ?? 4) <= 2) return false;
-  return hasWebGL2();
-}
-
 export function getMode(): Mode {
   let pref: string | null = null;
   try {
     pref = localStorage.getItem(KEY);
   } catch {}
   if (pref === 'off') return 'still';
-  if (pref === 'on') return hasWebGL2() ? '3d' : 'still';
-  return deviceCapable() ? '3d' : 'still';
+  return hasWebGL2() ? '3d' : 'still';
 }
 
 export const getServerMode = (): Mode => 'pending';
 
 export function subscribe(cb: () => void) {
-  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-  mq.addEventListener('change', cb);
   window.addEventListener('storage', cb);
   window.addEventListener(EVENT, cb);
   return () => {
-    mq.removeEventListener('change', cb);
     window.removeEventListener('storage', cb);
     window.removeEventListener(EVENT, cb);
   };

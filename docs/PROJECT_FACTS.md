@@ -61,6 +61,7 @@ error (`err_m`) throughout.
 | Fact | Value | Source |
 |---|---|---|
 | Inria building IoU, 25 held-out tiles | E1 hackathon U-Net 0.7395 (0.7477 with TTA) → E4 SegFormer-B2 0.789 (with TTA) | `D:\cadstrai\results\summary.md` |
+| Inria building IoU, best model of the study | E5 SegFormer-B2 + edge head 0.7892, 0.7952 with TTA + tuned threshold; same-protocol E1 0.7477 (homepage shows 0.748 → 0.795) | `D:\cadstrai\results\summary.md` (Aiml_project, `ml/`, Manan's commits) |
 | UAVid mIoU, 150 test frames, 8 classes | E1 0.6344 (0.6425 with TTA) → E4 0.7022 | same |
 | E6 (2.5× parameters) | did not beat E5; same 10,000 training steps | same |
 | Roof IoU on hand-labelled Indian crops | 0.52 → 0.81 (team's Mask R-CNN roof model) | cadstrai README |

@@ -7,7 +7,8 @@ import { useGSAP } from '@gsap/react';
 import SiteModel from './SiteModel';
 import FlightPath from './FlightPath';
 import { CENTER } from './terrain';
-import { STATE, fill, readMarks } from './state';
+import { STATE, fill, key, readMarks } from './state';
+import Exhibits, { CAD_LAYERS, DEPTH_TOP, EXHIBIT, GNSS_LEG } from './Exhibits';
 import { LANDING, MISSION, PAD_FIRST, PAD_NEXT, PAD_POS, T_RECOVERY, ALT_AT_RECOVERY, posAt } from './mission';
 import { indexAt } from '@/lib/mission';
 
@@ -27,14 +28,29 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
  * recorded route, 1 the whole model again from the other side.
  */
 const C = V(CENTER.x, 0, CENTER.z);
+const G = EXHIBIT.gnss;
+const K = EXHIBIT.cad;
+const D = EXHIBIT.depth;
 const POS = [
-  V(C.x + 780, 540, C.z + 860),
-  V(C.x + 300, 250, C.z + 400),
-  V(8, 26, 40),
-  V(C.x + 150, 175, C.z + 150),
-  V(C.x - 760, 470, C.z + 700),
+  V(C.x + 780, 540, C.z + 860), // hero
+  V(C.x + 300, 250, C.z + 400), // descent
+  V(8, 26, 40), // hand-over to the follow camera near take-off
+  V(C.x + 150, 175, C.z + 150), // overview of the recorded route
+  V(G.x + 420, G.y + 600, G.z + 560), // GNSS-denied leg
+  V(K.x + 420, K.y + 400, K.z + 440), // CadastraAI sheets
+  V(D.x + 430, D.y + 400, D.z + 480), // Depth Wizard relief
+  V(-650, 640, 1250), // close: the whole studio
 ];
-const TGT = [V(C.x - 10, -4, C.z), V(C.x - 10, 4, C.z + 30), V(0, 14, -24), V(C.x + 2, 4, C.z - 12), V(C.x, -10, C.z)];
+const TGT = [
+  V(C.x - 10, -4, C.z),
+  V(C.x - 10, 4, C.z + 30),
+  V(0, 14, -24),
+  V(C.x + 2, 4, C.z - 12),
+  V(G.x, G.y + 8, G.z + 8),
+  V(K.x, K.y + 40, K.z),
+  V(D.x, D.y + 20, D.z),
+  V(300, -30, 170),
+];
 
 function CameraRig() {
   const curves = useMemo(
@@ -180,7 +196,7 @@ function Driver() {
     ro.observe(document.body);
 
     // intro: the terraces stack up, unless the page opened part-way down
-    if (window.scrollY > 40) STATE.build = 1;
+    if (window.scrollY > 40 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) STATE.build = 1;
     else {
       hold(3100);
       gsap.fromTo(
@@ -282,6 +298,26 @@ function Atmosphere() {
 
 const REC_POS = posAt(T_RECOVERY);
 
+const EXHIBIT_LABELS = ['g0', 'gR', 'k0', 'k1', 'k4', 'dT', 'dP'];
+
+/** Label anchors on the three exhibits; each set shows only while its chapter has the camera. */
+function exhibitAnchors(): Record<string, [number, number, number, number]> {
+  const S = STATE;
+  const on = (i: number) => Math.max(0, 1 - Math.abs(S.focus - i) * 2);
+  const g = GNSS_LEG;
+  const h = 150 / 2; // half the CadastraAI sheet
+  const dz = DEPTH_TOP;
+  return {
+    g0: [g.start[0], g.start[1], g.start[2], g.ready && S.gnssT > 0.02 ? on(1) : 0],
+    gR: [g.request[0], g.request[1], g.request[2], g.ready && S.gnssT > 0.88 ? on(1) : 0],
+    k0: [K.x + h, CAD_LAYERS.photo, K.z - h, on(2) * Math.min(1, S.cadLift * 3)],
+    k1: [K.x + h, CAD_LAYERS.e1, K.z - h, on(2) * Math.min(1, S.cadLift * 3)],
+    k4: [K.x + h, CAD_LAYERS.e4, K.z - h, on(2) * Math.min(1, S.cadLift * 3)],
+    dT: [D.x + 100, dz + 1, D.z - 100, on(3) * S.depthRise * (1 - S.depthMix)],
+    dP: [D.x + 100, dz + 1, D.z - 100, on(3) * S.depthRise * S.depthMix],
+  };
+}
+
 /** Projects a few 3D points to the HTML labels and writes the record readout; DOM writes only, no React state. */
 function Labels() {
   const v = useMemo(() => new THREE.Vector3(), []);
@@ -289,7 +325,8 @@ function Labels() {
   const els = useRef<Record<string, HTMLElement | null>>({});
   const last = useRef({ clock: '', alt: '', mode: '' });
   useEffect(() => {
-    for (const id of ['H', 'B', 'C', 'R', 'Q']) els.current[id] = document.querySelector(`[data-l="${id}"]`);
+    for (const id of ['H', 'B', 'C', 'R', 'Q', ...EXHIBIT_LABELS])
+      els.current[id] = document.querySelector(`[data-l="${id}"]`);
   }, []);
 
   useFrame(({ camera, size }) => {
@@ -300,13 +337,14 @@ function Labels() {
     posAt(t, d);
     const rec = REC_POS;
     // labels show while following the aircraft and again in the overview of the whole route
-    const shown = Math.max(S.follow, Math.min(1, Math.max(0, 1 - Math.abs(S.camU - 0.75) / 0.1)));
+    const shown = Math.max(S.follow, Math.min(1, Math.max(0, 1 - Math.abs(S.camU - key(3)) / 0.06)));
     const anchors: Record<string, [number, number, number, number]> = {
       H: [PAD_POS.H[0], 0, PAD_POS.H[2], shown],
       B: [PAD_POS[PAD_FIRST][0], 0, PAD_POS[PAD_FIRST][2], shown],
       C: [PAD_POS[PAD_NEXT][0], 0, PAD_POS[PAD_NEXT][2], shown],
       R: [rec[0], rec[1], rec[2], t >= T_RECOVERY ? shown : 0],
       Q: [d[0], d[1] + 0.25, d[2], Math.max(0, (S.follow - 0.85) / 0.15)],
+      ...exhibitAnchors(),
     };
     const portrait = size.width < size.height;
     for (const id in anchors) {
@@ -411,6 +449,7 @@ export default function World() {
           <Atmosphere />
           <SiteModel grid={mobile ? 128 : 256} />
           <FlightPath quadRef={quadRef} />
+          <Exhibits />
           <CameraRig />
           <Labels />
           <Driver />
@@ -432,6 +471,27 @@ export default function World() {
         <span data-l="R" className="v4-label v4-label-key">
           T+{Math.round(T_RECOVERY)} s · pad {PAD_FIRST} blocked at {ALT_AT_RECOVERY.toFixed(0)} m; diverts to{' '}
           {PAD_NEXT}
+        </span>
+        <span data-l="g0" className="v4-label">
+          Leg starts, GNSS off
+        </span>
+        <span data-l="gR" className="v4-label v4-label-key">
+          Guard asks to land: 3σ past 20 m
+        </span>
+        <span data-l="k0" className="v4-label">
+          Inria test crop
+        </span>
+        <span data-l="k1" className="v4-label">
+          Hackathon model: errors
+        </span>
+        <span data-l="k4" className="v4-label v4-label-key">
+          After the study: errors
+        </span>
+        <span data-l="dT" className="v4-label">
+          LiDAR truth
+        </span>
+        <span data-l="dP" className="v4-label v4-label-key">
+          Model prediction
         </span>
         <span data-l="Q" className="v4-label v4-label-quiet">
           illustrative aircraft

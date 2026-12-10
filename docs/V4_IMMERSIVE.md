@@ -1,7 +1,8 @@
 # V4: "Autonomous Worlds", immersive homepage prototype
 
-Branch `portfolio-v4-immersive` (cut from local `portfolio-v2.1`). Prototype route: `/v4`. The production homepage `/`
-and every case study are untouched. Nothing is pushed or deployed.
+Built on branch `portfolio-v4-immersive`, reviewed at `/v4`, and since 11 Dec 2026 the homepage at `/` (`app/page.tsx`,
+styles in `app/home.css`; `/v4` redirects to `/`). The v2.1 homepage sections in `components/home/` are no longer
+rendered but are kept. Case studies are unchanged.
 
 ## 1. What Igloo Inc actually does (studied 2026-12-10)
 
@@ -75,7 +76,7 @@ normal tracking, line height 1.08. Plex Mono only for record citations.
 ## 4. Architecture
 
 ```
-app/v4/page.tsx              server component: all text and links in semantic HTML, prerendered
+app/page.tsx                 server component: all text and links in semantic HTML, prerendered
 components/v4/Experience.tsx client gate: decides 3D or still fallback (WebGL, reduced motion, save-data, weak device)
 components/v4/World.tsx      the one <Canvas>, frameloop="demand"; lazy chunk (three + R3F + GSAP core); camera rig,
                              timeline driver (native scroll listener, damped progress tween), lights, labels
@@ -85,6 +86,11 @@ components/v4/terrain.ts     procedural terraced terrain + strata skirts, baked 
 components/v4/SiteModel.tsx  terrain meshes and shader patches (layer intro, riser stone, survey grid, strata)
 components/v4/FlightPath.tsx recorded path as a screen-space copper line drawn up to the aircraft; pads from the record
 components/v4/Quad.tsx       procedural illustrative quadcopter
+components/v4/Exhibits.tsx   chapters 02–04 on the studio floor, each from its project's own record:
+                             GNSS: SITL leg doc 45 trial 1 (gnss.json), along-track × time, 3σ bound and nav error
+                             drawn 3× wider than the track's scale; CadastraAI: Inria crop inria-2 with the E1 and E4
+                             error maps lifting off it (public/v4/cad-*: the case study's maps with the background made
+                             transparent); Depth Wizard: GAMUS tile PHL_4529, LiDAR truth → prediction, true scale
 ```
 
 Rules: no React state per frame; scene objects are mutated in `useFrame` from the timeline values; the canvas renders
@@ -123,5 +129,10 @@ progress now follows a passive scroll listener through a damped GSAP tween); the
 tween runs (it had been rendering every other frame); the shadow map is drawn only while the terraces build.
 Not measured yet: a phone, a discrete GPU, a 4K screen, or a performance trace of GPU time.
 
-Fallback (no WebGL, `prefers-reduced-motion`, `Save-Data`, ≤ 2 cores or ≤ 2 GB memory): the same HTML over still
-renders of the same scenes, captured from the prototype, with no scroll-linked motion.
+3D runs wherever WebGL 2 exists (Manan's call, 11 Dec 2026), also with `prefers-reduced-motion`, which only skips the
+intro build. The header toggle turns it off and the choice is kept in localStorage `v4-3d`. Fallback (no WebGL, or
+turned off): the same HTML with still renders of the scene (`public/v4/site-model.webp`, `recorded-route.webp`,
+captured from this scene) and each project's own images, with no scroll-linked motion.
+
+Testing note: a browser window that is hidden or covered throttles requestAnimationFrame to 1–3 Hz, and GSAP's lag
+smoothing then stretches each scroll tween to about 15 s. Check frames in a visible window.
