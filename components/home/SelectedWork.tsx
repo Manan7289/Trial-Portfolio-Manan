@@ -193,7 +193,7 @@ export default function SelectedWork() {
             </ViewTransition>
             <span className="absolute left-3 bottom-3 t-data text-[11.5px] bg-paper/90 px-2 py-1">
               <span className="group-hover:hidden">GAMUS test tile, Philadelphia · hover for predicted height</span>
-              <span className="hidden group-hover:inline">Predicted above-ground height · brighter is taller</span>
+              <span className="hidden group-hover:inline">Predicted height, 0–31 m (v4 run, test MAE 1.79 m)</span>
             </span>
           </Link>
         </article>
