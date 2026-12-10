@@ -82,7 +82,7 @@ export default function SelectedWork() {
                 trajectory error on three recorded EuRoC sequences
               </li>
               <li>
-                <span className="t-data text-ink">9 of 12</span> GNSS-denied conditions met in simulation; cold start and water missed
+                <span className="t-data text-ink">9 of 12</span> GNSS-denied conditions met in simulation; cold start, water and low altitude (9 of 10) missed
               </li>
             </ul>
             <Link href={`/work/${nav.slug}`} className="mt-6 inline-flex items-center gap-2 link">
@@ -132,13 +132,14 @@ export default function SelectedWork() {
             </h3>
             <p className="t-body mt-4">{cad.line}</p>
             <p className="t-small mt-4 text-ink-2">
-              I built the Flask backend and integrated the team’s models. Smart India Hackathon 2026, problem 26012: Rank 1 in the college
+              I designed and ran the segmentation study that re-scored the hackathon models against new ones, and trained the finale
+              models; teammates built the workbench and the roof model. Smart India Hackathon 2026, problem 26012: Rank 1 in the college
               round.
             </p>
             <ul className="mt-6 t-small text-ink-2 space-y-1.5">
               <li>
-                Building IoU <span className="t-data text-ink">{CADASTRA.roofIoU.before} → {CADASTRA.roofIoU.after}</span> on held-out
-                Indian roof crops (team roof model)
+                Drone-scene mIoU <span className="t-data text-ink">{CADASTRA.uavid.e1tta.toFixed(3)} → {CADASTRA.uavid.e4.toFixed(3)}</span>{' '}
+                on UAVid’s 150 test frames, 8 classes
               </li>
               <li>
                 Inria test IoU <span className="t-data text-ink">{CADASTRA.inria.e1tta.toFixed(3)} → {CADASTRA.inria.e4.toFixed(3)}</span>,
