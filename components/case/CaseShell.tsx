@@ -34,9 +34,9 @@ export default function CaseShell({
   const project = PROJECTS.find((p) => p.slug === slug);
   return (
     <article className="pb-[clamp(4rem,9vw,7rem)]">
-      <header className="grain border-b border-rule-soft">
+      <header className="border-b border-rule-soft">
         <div className="wrap pt-[clamp(2rem,6vh,4rem)] pb-[clamp(2.5rem,7vh,5rem)]">
-          <nav aria-label="Breadcrumb" className="t-small text-ink-2 enter">
+          <nav aria-label="Breadcrumb" className="t-small text-ink-2">
             <Link href="/" className="link-quiet hover:text-ink">
               Home
             </Link>
@@ -51,18 +51,14 @@ export default function CaseShell({
           </nav>
           <div className="grid-12 gap-y-10 mt-10">
             <div className={media ? 'col-span-12 lg:col-span-7' : 'col-span-12 lg:col-span-9'}>
-              <p className="t-label enter" style={{ ['--d' as string]: '60ms' }}>
+              <p className="t-data text-[12px] text-ink-2">
                 {kicker}
               </p>
-              <h1 className="t-h1 mt-4">
-                <span className="mask-line">
-                  <span style={{ ['--d' as string]: '100ms' }}>{title}</span>
-                </span>
-              </h1>
-              <p className="t-lede mt-6 max-w-[40rem] enter-lcp">
+              <h1 className="t-h1 mt-4">{title}</h1>
+              <p className="t-lede mt-6 max-w-[40rem]">
                 {dek}
               </p>
-              <dl className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 enter" style={{ ['--d' as string]: '360ms' }}>
+              <dl className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4">
                 {facts.map((f) => (
                   <div key={f.k} className="border-t border-rule pt-2">
                     <dt className="t-small text-ink-2">{f.k}</dt>
@@ -72,7 +68,7 @@ export default function CaseShell({
               </dl>
             </div>
             {media && (
-              <div className="col-span-12 lg:col-span-5 lg:pl-4 self-end enter" style={{ ['--d' as string]: '200ms' }}>
+              <div className="col-span-12 lg:col-span-5 lg:pl-4 self-end">
                 <ViewTransition name={`media-${slug}`} share="morph" default="none">
                   <div>{media}</div>
                 </ViewTransition>
@@ -107,7 +103,8 @@ export default function CaseShell({
         </div>
       </div>
 
-      <nav aria-label="More work" className="wrap mt-[clamp(4rem,8vw,6rem)] grid grid-cols-1 sm:grid-cols-2 border-t border-ink/70">
+      <nav aria-label="More work" className="wrap mt-[clamp(4rem,8vw,6rem)]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 border-t border-ink/70">
         {prev ? (
           <Link href={`/work/${prev.slug}`} className="group py-6 sm:pr-6 border-b sm:border-b-0 border-rule-soft">
             <span className="t-small text-ink-2">← Previous</span>
@@ -122,6 +119,7 @@ export default function CaseShell({
             <span className="block t-h3 mt-1 group-hover:text-accent transition-colors">{next.title}</span>
           </Link>
         )}
+        </div>
       </nav>
     </article>
   );
@@ -132,7 +130,7 @@ export function Chapter({ id, n, title, children }: { id: string; n: number; tit
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-24 mt-[clamp(3.5rem,7vw,5.5rem)]">
       <div aria-hidden data-reveal="rule" className="h-px bg-ink/70" />
-      <h2 id={`${id}-h`} className="t-h2 mt-5 flex gap-4 items-baseline" data-reveal="rise">
+      <h2 id={`${id}-h`} className="t-h2 mt-5 flex gap-4 items-baseline">
         <span className="t-data text-accent text-[0.95rem]">{String(n).padStart(2, '0')}</span>
         {title}
       </h2>
@@ -149,7 +147,7 @@ export function P({ children }: { children: React.ReactNode }) {
 /** Numbered figure with a provenance line. */
 export function Figure({ n, caption, source, children }: { n: string; caption: React.ReactNode; source?: string; children: React.ReactNode }) {
   return (
-    <figure className="my-8" data-reveal="fade">
+    <figure className="my-8">
       {children}
       <figcaption className="mt-3 t-small text-ink-2 max-w-[46rem]">
         <span className="text-ink">Fig. {n}</span> {caption}

@@ -8,17 +8,11 @@ import Providers from '@/components/Providers';
 import { GITHUB, LINKEDIN, SITE_URL } from '@/data/site';
 
 // Self-hosted variable fonts with metric-matched fallbacks: no layout shift when they arrive.
-const fraunces = localFont({
-  src: './fonts/fraunces-opsz.woff2',
-  variable: '--font-fraunces',
-  weight: '100 900',
-  display: 'swap',
-  adjustFontFallback: 'Times New Roman',
-});
-const inter = localFont({
-  src: './fonts/inter-wght.woff2',
-  variable: '--font-inter',
-  weight: '100 900',
+// One family for everything but data: IBM Plex Sans (weight and width axes), with Plex Mono for numbers.
+const plexSans = localFont({
+  src: './fonts/plex-sans-var.woff2',
+  variable: '--font-plex-sans',
+  weight: '100 700',
   display: 'swap',
   adjustFontFallback: 'Arial',
 });
@@ -57,7 +51,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#f1efe7',
+  themeColor: '#f2f1ed',
   colorScheme: 'light',
 };
 
@@ -74,7 +68,7 @@ const person = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${fraunces.variable} ${inter.variable} ${plexMono.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${plexSans.variable} ${plexMono.variable}`}>
       <head>
         {/* Marks that scripts run, before first paint, so scroll reveals can start hidden without a flash. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />

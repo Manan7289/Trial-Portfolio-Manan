@@ -157,7 +157,7 @@ export default function DepthPage() {
             ['/depth_wizard/run_input.jpg', 'Input image in the Depth Wizard app', 'Input in the app'],
             ['/depth_wizard/run_height.jpg', 'Predicted height map in the Depth Wizard app', 'Its predicted height map'],
           ].map(([src, alt, cap]) => (
-            <figure key={src} data-reveal="fade">
+            <figure key={src}>
               <Image src={src} alt={alt} width={760} height={955} sizes="(min-width: 640px) 30vw, 100vw" className="w-full h-auto border border-rule" />
               <figcaption className="mt-2 t-small text-ink-2">{cap}</figcaption>
             </figure>

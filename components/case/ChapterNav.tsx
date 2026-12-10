@@ -6,16 +6,27 @@ import type { Chapter } from './CaseShell';
 export default function ChapterNav({ chapters }: { chapters: Chapter[] }) {
   const [active, setActive] = useState<string | null>(null);
   useEffect(() => {
+    // The active chapter is the last one whose heading has passed 30% of the viewport; none above the first.
     const els = chapters.map((c) => document.getElementById(c.id)).filter(Boolean) as HTMLElement[];
-    const io = new IntersectionObserver(
-      (entries) => {
-        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (vis[0]) setActive(vis[0].target.id);
-      },
-      { rootMargin: '-20% 0px -60% 0px' },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const line = window.innerHeight * 0.3;
+      let id: string | null = null;
+      for (const el of els) if (el.getBoundingClientRect().top <= line) id = el.id;
+      setActive(id);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, [chapters]);
   return (
     <nav aria-label="Chapters" className="sticky top-24">

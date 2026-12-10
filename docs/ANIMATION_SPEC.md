@@ -3,6 +3,10 @@
 Motion exists to show sequence and causality: a path being flown, a divider being moved, data flowing between
 modules. It never loops for decoration, and it never hides content that the page needs to make sense.
 
+**Text does not animate.** Headings, paragraphs and lists are on the page from the first frame and do not fade or rise
+on scroll. The first pass had them do so (`.mask-line`, `.enter`, `data-reveal="rise|fade"`); every section arriving
+the same way read as a template, and it delayed reading for no information. Pass 3 removed all of it.
+
 ## Tokens
 
 Defined in `app/globals.css` (`--dur-*`, `--ease-*`) and mirrored in `lib/motion.ts` for framer-motion.
@@ -11,7 +15,7 @@ Defined in `app/globals.css` (`--dur-*`, `--ease-*`) and mirrored in `lib/motion
 |---|---|---|
 | `--dur-micro` | 160 ms | hover, pressed states, colour changes |
 | `--dur-ui` | 240 ms | link underlines, menus, small transforms |
-| `--dur-reveal` | 640 ms | scroll reveals (opacity, rise) |
+| `--dur-reveal` | 640 ms | image wipes |
 | `--dur-cine` | 900 ms | wipes, rule draws |
 | `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | almost everything |
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | path drawing |
@@ -22,19 +26,17 @@ Stagger with the `--d` custom property (inline style), usually 60–120 ms steps
 
 | Class / attribute | What it does | Where |
 |---|---|---|
-| `.mask-line > span` | display type rises out of a mask, 1000 ms | hero name |
-| `.enter` | fade and 12 px rise, 760 ms, on first paint (CSS only, no JS) | hero labels, CTAs |
-| `.enter-lcp` | 12 px rise **without** a fade | the largest text on each page (hero and case-study ledes) |
-| `.draw-path` | draws an SVG path once; needs `pathLength={1}` | hero trajectory, GNSS spark |
+| `.draw-path` | draws an SVG path once; needs `pathLength={1}` | GNSS spark |
+| `.draw-path.draw-fast` | the same in 1100 ms, staggered 90 ms per row | hero flight log: the eight altitude traces plot in order, like a chart recorder |
 | `.flow-edge` | dashes move along an edge | architecture diagram, on hover/focus only |
-| `data-reveal="rise|fade|wipe|rule"` | revealed once by `RevealObserver` when 1 % is on screen (`rootMargin` −8 % bottom) | sections below the fold |
+| `data-reveal="wipe|rule"` | revealed once by `RevealObserver` when 1 % is on screen (`rootMargin` −8 % bottom) | section rules draw; project images wipe in |
 | `ViewTransition share="morph"` | project image morphs from the home page into the case-study header, 520 ms | `media-${slug}` |
 
 ### Rules that came from measurement
 
 - **Never start the LCP element at opacity 0.** Chrome does not count an invisible element as painted. With the
-  hero lede on `.enter` (fade from 0 after 420 ms), homepage LCP was 5.1 s at 4× CPU and Slow 4G; with `.enter-lcp`
-  it is 2.0 s. dronecore went from 3.0 s to 2.0 s the same way.
+  hero lede fading in from 0, homepage LCP was 5.1 s at 4× CPU and Slow 4G; without the fade it was 2.0 s. Text no
+  longer animates at all, so this cannot come back by accident.
 - **Content is visible without JavaScript.** Reveals only hide content once the inline head script has set
   `html.js`, and a 3 s failsafe animation shows anything the observer missed.
 

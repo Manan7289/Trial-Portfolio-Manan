@@ -11,11 +11,12 @@
 - [x] Next 16.5.1 (audit clean), corrected credits and test count, data tests (`190fc91`)
 - [x] Browser QA, accessibility and LCP fixes (`757f609`)
 - [x] Docs set
+- [x] Design review pass 3: Plex type, neutral palette, flight-log hero, motion cut to data, team imagery (see REVIEW_LOG)
 
 ## Waiting on Manan
 
 - [ ] Review the site locally (`npm run build`, then `npx next start -p 3100`)
-- [ ] Approve pushing `portfolio-v2` and deploying
+- [ ] Approve pushing the pass 3 commit and deploying
 - [ ] Regenerate the resume PDF (see ASSET_REQUIREMENTS)
 
 ## Open

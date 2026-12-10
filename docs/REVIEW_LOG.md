@@ -2,6 +2,59 @@
 
 Self-review passes on the production build (`next start -p 3100`), newest first. Only measured results are recorded.
 
+## Pass 3 — 2026-12-10: design review (creative direction, motion, imagery)
+
+Screenshots of every route at 1440, 768 and 375 px, read as a creative director, a motion designer and a robotics
+recruiter would.
+
+**What read as generic, and what changed**
+1. Cream paper, a soft serif (Fraunces), terracotta and a grain overlay: the default look of generated "editorial"
+   portfolios. Now one family, IBM Plex Sans (narrowed width for headings) with Plex Mono for data, on a neutral
+   off-white. Grain removed. Inter and Fraunces files deleted (one 65 kB variable file replaces both).
+2. Hero: a two-line giant name over an empty right column, and a small trajectory that repeated the mission viewer
+   below it. Now the name on one line and, beside the lede, a flight log of all eight ArduCopter SITL runs (run 1 of 3)
+   on one shared time axis: altitude, the injected fault or decision as an orange tick, and the outcome in a line,
+   all read from the records at build time. It shows range (refusals, faults, diversions, birds, unmapped obstacles)
+   instead of one happy path.
+3. Big-number stat tiles under the flagship: a template pattern. Now a compact ledger row that includes
+   "0 flights on a real aircraft".
+4. Every section faded and rose into view on scroll, and every heading had a filler standfirst. Text no longer
+   animates; only section rules draw, project images wipe, and the flight log plots once. Standfirsts that said
+   nothing were removed; "How I work" (a manifesto list) was removed from About.
+5. "Not flown" appeared about five times on the homepage. It now appears once in the lede and once in the ledger.
+6. Mission viewer readout mixed truth and estimate in one list. Split into "Simulator truth" and "What dronecore
+   believed", which is the point of the project.
+
+**Imagery**
+7. CadastraAI was represented on the homepage and its case-study header by an Inria benchmark tile; the team's own
+   Vijayawada output was a thumbnail. Both now lead with crops of the team's workbench (parcels, roofs, land cover),
+   credited to OpenAerialMap. The workbench chapter moved to second place with the step-4 screenshot full width.
+8. dronecore twin screenshots sat in a 2×2 grid where their decision panels were unreadable. Now one at a time at
+   column width (`TwinGallery`), captioned as the twin, not SITL. The case-study header is a crop of the mountain run
+   at the moment it decides to return on wind.
+9. Depth Wizard's thumbnail revealed the prediction on hover, which never happens on touch. Now a fixed split with
+   labels; the tile and run are named in a caption below so the labels do not collide on phones.
+
+**Smaller fixes**
+10. Evidence matrix: three columns of dashes for HITL, bench and flight became one hatched "Not run yet" column.
+11. GNSS spark: the "0 m" label overlapped the trace; removed. Inria compare defaults to the overlays, not error maps.
+12. UAVid class table cramped; widened. Prev/next rule misaligned with the content; fixed. Email shown lowercase.
+13. Chapter list kept the last chapter highlighted after scrolling back to the top; it now follows scroll position
+    and clears above the first chapter.
+14. On phones the CadastraAI block put the image before its title, unlike the other projects; order fixed.
+
+**Measured after the changes**
+- `tsc`, `eslint`, `npm run test:data` (8/8) and `npm run build` (21 routes) pass.
+- No horizontal overflow on any route at 320, 375 and 768 px (`scrollWidth` equals the viewport).
+- Lighthouse, homepage, mobile: accessibility, best practices and SEO 100.
+
+**Not resolved**
+- The mission viewer's event text is verbatim from the records and reads awkwardly in places
+  ("command to the autopilot's LAND: the last metre: …"). Left as recorded.
+- The dronecore header and gallery images are from the twin, not SITL. Captioned as such; a SITL rendering would be
+  better.
+- Inria crops are low resolution (see Pass 2).
+
 ## Pass 2 — 2026-12-10 (Next 16.5.1, commit 757f609)
 
 **Overflow.** Script loading each route in a frame at 320, 375, 768, 1024, 1440 and 1920 px and comparing

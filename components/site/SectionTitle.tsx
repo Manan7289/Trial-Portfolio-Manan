@@ -1,5 +1,5 @@
 /**
- * Editorial section opener: a hairline that draws, a serif title and an optional standfirst.
+ * Section opener: a hairline that draws once, the title and an optional standfirst.
  * Server component; the line is revealed by RevealObserver.
  */
 export default function SectionTitle({
@@ -22,14 +22,12 @@ export default function SectionTitle({
         data-reveal="rule"
         className={`col-span-12 h-px ${tone === 'plate' ? 'bg-plate-rule' : 'bg-ink/70'}`}
       />
-      <H id={id} className="col-span-12 md:col-span-6 t-h2 pt-2" data-reveal="rise">
+      <H id={id} className="col-span-12 md:col-span-6 t-h2 pt-2">
         {title}
       </H>
       {standfirst && (
         <p
           className={`col-span-12 md:col-span-5 md:col-start-8 t-body pt-3 ${tone === 'plate' ? 'text-plate-ink-2' : 'text-ink-2'}`}
-          data-reveal="rise"
-          style={{ ['--d' as string]: '80ms' }}
         >
           {standfirst}
         </p>
