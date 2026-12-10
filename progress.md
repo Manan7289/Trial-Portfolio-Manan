@@ -1,3 +1,5 @@
+> **Deprecated (2026-12-10).** Superseded by `docs/TASKS.md`.
+
 # Portfolio progress
 
 ## Done

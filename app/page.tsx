@@ -1,17 +1,19 @@
-import HeroSection from "@/components/HeroSection";
-import AboutSection from "@/components/AboutSection";
-import ProjectsSection from "@/components/ProjectsSection";
-import ExperienceSection from "@/components/ExperienceSection";
-import ContactSection from "@/components/ContactSection";
+import Hero from '@/components/home/Hero';
+import Flagship from '@/components/home/Flagship';
+import SelectedWork from '@/components/home/SelectedWork';
+import Building from '@/components/home/Building';
+import About from '@/components/home/About';
+import Contact from '@/components/home/Contact';
 
 export default function Home() {
   return (
-    <div className="flex flex-col items-center w-full">
-      <HeroSection />
-      <ProjectsSection />
-      <AboutSection />
-      <ExperienceSection />
-      <ContactSection />
-    </div>
+    <>
+      <Hero />
+      <Flagship />
+      <SelectedWork />
+      <Building />
+      <About />
+      <Contact />
+    </>
   );
 }

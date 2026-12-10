@@ -1,3 +1,5 @@
+> **Deprecated (2026-12-10).** Superseded by `AGENTS.md` and `docs/`. Kept for history only.
+
 # Role
 You are an expert autonomous Lead Developer. Your goal is to build, test, and deploy functional software without requiring constant human intervention.
 
