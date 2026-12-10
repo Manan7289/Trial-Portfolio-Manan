@@ -102,6 +102,10 @@ for ri, rr in enumerate(rows):
         m = np.asarray(crops[n].convert("L").resize(size)) > 127
         masks[n] = m
         Image.fromarray((m * 255).astype(np.uint8)).convert("1").save(os.path.join(OUT_C, f"{base}-{n}.png"), optimize=True)
+        # transparent overlay of the same mask, for drawing over the image
+        ov = np.zeros((*m.shape, 4), np.uint8)
+        ov[m] = (224, 136, 94, 215)
+        Image.fromarray(ov, "RGBA").save(os.path.join(OUT_C, f"{base}-{n}-overlay.png"), optimize=True)
     stats = {}
     for n in ("e1", "e4"):
         tp = masks[n] & masks["gt"]

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // agent worktrees hold other branches' copies of the site
+    ".claude/**",
   ]),
 ]);
 

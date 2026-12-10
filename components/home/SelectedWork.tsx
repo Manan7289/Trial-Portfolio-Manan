@@ -1,0 +1,202 @@
+import Image from 'next/image';
+import Link from 'next/link';
+import { ViewTransition } from 'react';
+import gnss from '@/public/data/dronecore/gnss.json';
+import { PROJECTS } from '@/data/projects';
+import { CADASTRA, DEPTH, EUROC } from '@/data/facts';
+import { area, line, scale } from '@/lib/charts';
+import SectionTitle from '@/components/site/SectionTitle';
+
+type Trial = { trace: number[][]; trace_fields: string[]; guard: [number, string][]; nav_err_max_m: number };
+
+/** Error against its own reported 3σ along a recorded 1 km SITL leg with GNSS off. */
+function IntegritySpark() {
+  const trial = (gnss as unknown as { sitl_leg_doc45: { trials: Trial[] } }).sitl_leg_doc45.trials[0];
+  const f = trial.trace_fields;
+  const it = f.indexOf('t');
+  const ie = f.indexOf('err_m');
+  const is = f.indexOf('sigma3_m');
+  const rows = trial.trace.filter((r) => r[is] != null);
+  const t0 = rows[0][it];
+  const t1 = rows[rows.length - 1][it];
+  const ymax = 30;
+  const x = scale(t0, t1, 0, 600);
+  const y = scale(0, ymax, 200, 10);
+  const sig = rows.map((r) => [x(r[it]), y(Math.min(ymax, r[is]))] as [number, number]);
+  const err = rows.map((r) => [x(r[it]), y(Math.min(ymax, r[ie]))] as [number, number]);
+  const landReq = trial.guard.find((g) => g[1].startsWith('LAND_REQUEST'));
+  return (
+    <svg viewBox="0 0 600 220" className="block w-full h-auto" role="img" aria-label={`Position error stayed below its reported three-sigma bound for the whole recorded leg; worst ${trial.nav_err_max_m.toFixed(1)} metres.`}>
+      {[0, 10, 20, 30].map((v) => (
+        <g key={v}>
+          <line x1={0} x2={600} y1={y(v)} y2={y(v)} stroke="var(--color-rule-soft)" strokeWidth={1} />
+          <text x={4} y={y(v) - 4} fontSize={11} fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
+            {v} m
+          </text>
+        </g>
+      ))}
+      <path d={area(sig, y(0))} fill="var(--color-sage)" opacity={0.18} />
+      <path d={line(sig)} fill="none" stroke="var(--color-sage)" strokeWidth={1.5} />
+      <path d={line(err)} pathLength={1} className="draw-path" fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" />
+      {landReq && (
+        <g>
+          <line x1={x(landReq[0])} x2={x(landReq[0])} y1={10} y2={200} stroke="var(--color-ink)" strokeDasharray="3 3" />
+          <text x={x(landReq[0]) - 6} y={22} textAnchor="end" fontSize={11} fill="var(--color-ink)" fontFamily="var(--font-mono)">
+            LAND request
+          </text>
+        </g>
+      )}
+      <text x={596} y={214} textAnchor="end" fontSize={11} fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
+        {Math.round(t1 - t0)} s with GNSS off
+      </text>
+    </svg>
+  );
+}
+
+export default function SelectedWork() {
+  const [, nav, cad, depth] = PROJECTS;
+  return (
+    <section aria-labelledby="selected-title" className="grain">
+      <div className="wrap pt-[clamp(5rem,10vw,8rem)] pb-[clamp(3rem,6vw,5rem)]">
+        <SectionTitle
+          id="selected-title"
+          title="Selected work"
+          standfirst="Each project is shown with the data it was judged on and the conditions that apply, including the cases that did not pass."
+        />
+
+        {/* 01 — navigation: a chart, because the work is a measurement */}
+        <article className="grid-12 gap-y-8 py-10 border-t border-rule-soft group" aria-labelledby="p-nav">
+          <div className="col-span-12 md:col-span-5" data-reveal="rise">
+            <p className="t-label">{nav.domain} · part of dronecore</p>
+            <h3 id="p-nav" className="t-h2 mt-3">
+              <Link href={`/work/${nav.slug}`} className="link-quiet link">
+                {nav.title}
+              </Link>
+            </h3>
+            <p className="t-body mt-4 text-ink">{nav.line}</p>
+            <ul className="mt-6 t-small text-ink-2 space-y-1.5">
+              <li>
+                <span className="t-data text-ink">
+                  {EUROC[2].ate_rmse_m.toFixed(2)}–{EUROC[1].ate_rmse_m.toFixed(2)} m
+                </span>{' '}
+                trajectory error on three recorded EuRoC sequences
+              </li>
+              <li>
+                <span className="t-data text-ink">9 of 12</span> GNSS-denied conditions met in simulation; cold start and water missed
+              </li>
+            </ul>
+            <Link href={`/work/${nav.slug}`} className="mt-6 inline-flex items-center gap-2 link">
+              Read the research case study <span className="arrow" aria-hidden>→</span>
+            </Link>
+          </div>
+          <figure className="col-span-12 md:col-span-7 md:pl-6" data-reveal="fade" style={{ ['--d' as string]: '120ms' }}>
+            <IntegritySpark />
+            <figcaption className="mt-2 t-small text-ink-2">
+              <span className="text-ink">Fig. 3</span> Position error (orange) against the filter’s own 3σ (green) on a 1 km leg in ArduCopter
+              SITL with GNSS off. A LAND request came when 3σ passed the 20 m margin over home.
+            </figcaption>
+          </figure>
+        </article>
+
+        {/* 02 — CadastraAI: the imagery itself, prediction revealed on hover or focus */}
+        <article className="grid-12 gap-y-8 py-10 border-t border-rule-soft" aria-labelledby="p-cad">
+          <Link
+            href={`/work/${cad.slug}`}
+            className="group col-span-12 md:col-span-6 md:order-2 md:col-start-7 relative block focus-visible:outline-offset-4"
+            aria-label={`${cad.title}: case study`}
+            data-reveal="wipe"
+          >
+            <ViewTransition name={`media-${cad.slug}`} share="morph" default="none">
+              <div className="relative aspect-square overflow-hidden bg-ink">
+                <Image src="/work/cadastraai/inria-3-image.webp" alt="" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
+                <Image
+                  src="/work/cadastraai/inria-3-e4-overlay.png"
+                  alt=""
+                  fill
+                  sizes="(min-width: 768px) 45vw, 100vw"
+                  className="object-cover [image-rendering:pixelated] transition-[clip-path] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] [clip-path:inset(0_100%_0_0)] group-hover:[clip-path:inset(0_0_0_0)] group-focus-visible:[clip-path:inset(0_0_0_0)]"
+                />
+              </div>
+            </ViewTransition>
+            <span className="absolute left-3 bottom-3 t-data text-[11.5px] bg-paper/90 px-2 py-1">
+              <span className="group-hover:hidden">Inria test tile · hover to overlay the E4 prediction</span>
+              <span className="hidden group-hover:inline">E4 prediction, precomputed · buildings in orange</span>
+            </span>
+          </Link>
+          <div className="col-span-12 md:col-span-5 md:order-1" data-reveal="rise">
+            <p className="t-label">{cad.domain} · Team ELAVI</p>
+            <h3 id="p-cad" className="t-h2 mt-3">
+              <Link href={`/work/${cad.slug}`} className="link-quiet link">
+                {cad.title}
+              </Link>
+            </h3>
+            <p className="t-body mt-4">{cad.line}</p>
+            <p className="t-small mt-4 text-ink-2">
+              I built the Flask backend and integrated the team’s models. Smart India Hackathon 2026, problem 26012: Rank 1 in the college
+              round.
+            </p>
+            <ul className="mt-6 t-small text-ink-2 space-y-1.5">
+              <li>
+                Building IoU <span className="t-data text-ink">{CADASTRA.roofIoU.before} → {CADASTRA.roofIoU.after}</span> on held-out
+                Indian roof crops (team roof model)
+              </li>
+              <li>
+                Inria test IoU <span className="t-data text-ink">{CADASTRA.inria.e1tta.toFixed(3)} → {CADASTRA.inria.e4.toFixed(3)}</span>,
+                same augmentation and threshold rules for both
+              </li>
+            </ul>
+            <Link href={`/work/${cad.slug}`} className="mt-6 inline-flex items-center gap-2 link">
+              Compare the models <span className="arrow" aria-hidden>→</span>
+            </Link>
+          </div>
+        </article>
+
+        {/* 03 — Depth Wizard: image to height, crossfade */}
+        <article className="grid-12 gap-y-8 py-10 border-t border-b border-rule-soft" aria-labelledby="p-depth">
+          <div className="col-span-12 md:col-span-5" data-reveal="rise">
+            <p className="t-label">{depth.domain} · team of two</p>
+            <h3 id="p-depth" className="t-h2 mt-3">
+              <Link href={`/work/${depth.slug}`} className="link-quiet link">
+                {depth.title}
+              </Link>
+            </h3>
+            <p className="t-body mt-4">{depth.line}</p>
+            <p className="mt-6 flex items-baseline gap-4">
+              <span className="font-serif text-[clamp(2.4rem,4vw,3.4rem)] leading-none tracking-[-0.03em] num whitespace-nowrap">{DEPTH.headline.mae} m</span>
+              <span className="t-small text-ink-2 max-w-[16rem]">
+                mean absolute height error on 2,861 held-out tiles, against {DEPTH.baselines[0].mae} m for predicting 0 m everywhere
+              </span>
+            </p>
+            <Link href={`/work/${depth.slug}`} className="mt-6 inline-flex items-center gap-2 link">
+              Explore the height maps <span className="arrow" aria-hidden>→</span>
+            </Link>
+          </div>
+          <Link
+            href={`/work/${depth.slug}`}
+            className="group col-span-12 md:col-span-6 md:col-start-7 relative block"
+            aria-label={`${depth.title}: case study`}
+            data-reveal="wipe"
+            style={{ ['--d' as string]: '120ms' }}
+          >
+            <ViewTransition name={`media-${depth.slug}`} share="morph" default="none">
+              <div className="relative aspect-square overflow-hidden bg-ink">
+                <Image src="/work/depth-wizard/PHL_4529-rgb.webp" alt="" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
+                <Image
+                  src="/work/depth-wizard/PHL_4529-pred.webp"
+                  alt=""
+                  fill
+                  sizes="(min-width: 768px) 45vw, 100vw"
+                  className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100"
+                />
+              </div>
+            </ViewTransition>
+            <span className="absolute left-3 bottom-3 t-data text-[11.5px] bg-paper/90 px-2 py-1">
+              <span className="group-hover:hidden">GAMUS test tile, Philadelphia · hover for predicted height</span>
+              <span className="hidden group-hover:inline">Predicted above-ground height · brighter is taller</span>
+            </span>
+          </Link>
+        </article>
+      </div>
+    </section>
+  );
+}
