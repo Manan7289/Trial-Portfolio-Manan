@@ -75,7 +75,7 @@ export default function Building() {
               <li key={n.slug} className="col-span-12 md:col-span-6" data-reveal="rise" style={{ ['--d' as string]: `${(i % 2) * 80}ms` }}>
                 <Link href={`/notes/${n.slug}`} className="group block border-t border-ink/70 pt-4">
                   <p className="t-small text-ink-2 flex gap-3">
-                    <span className={n.status === 'miss' ? 'text-accent' : n.status === 'in progress' ? 'text-sage' : ''}>
+                    <span className={n.status === 'miss' ? 'text-accent' : n.status === 'in progress' ? 'text-sage-ink' : ''}>
                       {STATUS_LABEL[n.status]}
                     </span>
                     {n.date && <time className="t-data text-[12px]">{n.date}</time>}

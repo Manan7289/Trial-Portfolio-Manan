@@ -14,6 +14,7 @@
   --color-accent: #a84128; /* burnt orange, 5.6:1 on paper */
   --color-accent-light: #e0885e; /* accent on plates */
   --color-sage: #637b69;
+  --color-sage-ink: #55705d; /* sage for text on paper: 4.7:1 */
   --color-plate: #161b1a;
   --color-plate-2: #1e2422;
   --color-plate-rule: #313a37;
@@ -432,6 +433,19 @@ a:hover .arrow-up {
   }
 }
 
+/* the largest hero text (the LCP element) moves but never starts invisible, so it paints on the first frame */
+.enter-lcp {
+  animation: enter-lcp 760ms var(--ease-out) both;
+}
+@keyframes enter-lcp {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    transform: none;
+  }
+}
+
 /* draws a recorded path once; pathLength must be 1 */
 .draw-path {
   stroke-dasharray: 1 1;
@@ -491,4 +505,10 @@ a:hover .arrow-up {
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* Chart labels are SVG text and shrink with their viewBox; enlarge them on phones. */
+@media (max-width: 639px) {
+  .chart-t { font-size: 14px; }
+  .spark .chart-t { font-size: 18px; }
 }

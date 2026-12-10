@@ -42,7 +42,7 @@ export default async function NotePage({ params }: { params: Promise<{ slug: str
       <div className="grid-12 gap-y-10 mt-10">
         <header className="col-span-12 lg:col-span-8">
           <p className="t-small enter">
-            <span className={n.status === 'miss' ? 'text-accent' : n.status === 'in progress' ? 'text-sage' : 'text-ink-2'}>{LABEL[n.status]}</span>
+            <span className={n.status === 'miss' ? 'text-accent' : n.status === 'in progress' ? 'text-sage-ink' : 'text-ink-2'}>{LABEL[n.status]}</span>
             {n.date && <time className="t-data text-[12px] text-ink-2 ml-3">{n.date}</time>}
           </p>
           <h1 className="t-h1 mt-4">
@@ -50,7 +50,7 @@ export default async function NotePage({ params }: { params: Promise<{ slug: str
               <span>{n.title}</span>
             </span>
           </h1>
-          <p className="t-lede mt-6 text-ink-2 enter" style={{ ['--d' as string]: '200ms' }}>
+          <p className="t-lede mt-6 text-ink-2 enter-lcp">
             {n.dek}
           </p>
         </header>

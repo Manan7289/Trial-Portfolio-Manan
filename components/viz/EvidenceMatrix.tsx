@@ -3,7 +3,7 @@ import { EVIDENCE, TIERS } from '@/data/facts';
 /** Results by evidence tier. Empty tiers are shown as empty, on purpose. */
 export default function EvidenceMatrix() {
   return (
-    <div className="overflow-x-auto -mx-1 px-1">
+    <div className="overflow-x-auto -mx-1 px-1" role="region" aria-label="Evidence by tier" tabIndex={0}>
       <table className="w-full min-w-[40rem] text-left border-collapse">
         <caption className="sr-only">Passed over attempted, by evidence tier. HITL, bench and flight have no results yet.</caption>
         <thead>

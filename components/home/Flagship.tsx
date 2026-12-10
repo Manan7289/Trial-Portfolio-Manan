@@ -41,13 +41,13 @@ export default function Flagship() {
           {STATS.map((s, i) => (
             <div
               key={s.label}
-              className="pt-5 pb-6 pr-4 border-plate-rule [&:nth-child(even)]:pl-4 lg:[&:not(:first-child)]:pl-5 [&:nth-child(even)]:border-l lg:[&:not(:first-child)]:border-l [&:nth-child(n+3)]:border-t lg:[&:nth-child(n+3)]:border-t-0"
+              className="flex flex-col pt-5 pb-6 pr-4 border-plate-rule [&:nth-child(even)]:pl-4 lg:[&:not(:first-child)]:pl-5 [&:nth-child(even)]:border-l lg:[&:not(:first-child)]:border-l [&:nth-child(n+3)]:border-t lg:[&:nth-child(n+3)]:border-t-0"
               data-reveal="rise"
               style={{ ['--d' as string]: `${i * 70}ms` }}
             >
-              <dd className="font-serif text-[clamp(2.2rem,4vw,3.4rem)] leading-none tracking-[-0.03em] num">{s.value}</dd>
-              <dt className="mt-3 text-[0.9375rem] text-plate-ink">{s.label}</dt>
-              <p className="t-data text-[11.5px] text-plate-ink-2 mt-1">{s.note}</p>
+              <dt className="order-2 mt-3 text-[0.9375rem] text-plate-ink">{s.label}</dt>
+              <dd className="order-1 font-serif text-[clamp(2.2rem,4vw,3.4rem)] leading-none tracking-[-0.03em] num">{s.value}</dd>
+              <dd className="order-3 t-data text-[11.5px] text-plate-ink-2 mt-1">{s.note}</dd>
             </div>
           ))}
         </dl>

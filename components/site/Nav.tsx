@@ -82,9 +82,9 @@ export default function Nav() {
     <header className="fixed inset-x-0 top-0 z-50">
       <div className="bg-paper/90 backdrop-blur-[6px] border-b border-rule-soft">
         <nav aria-label="Primary" className="wrap flex h-16 items-center justify-between gap-6">
-          <Link href="/" className="group flex items-baseline gap-3" aria-label="Manan Garg, home">
+          <Link href="/" className="group flex items-baseline gap-3">
             <Monogram />
-            <span className="hidden sm:inline font-serif text-[1.15rem] tracking-[-0.01em]">Manan Garg</span>
+            <span className="sr-only sm:not-sr-only font-serif text-[1.15rem] tracking-[-0.01em]">Manan Garg</span>
           </Link>
 
           <ul className="hidden md:flex items-center gap-1">

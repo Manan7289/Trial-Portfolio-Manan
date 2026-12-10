@@ -146,11 +146,9 @@ export default function DronecorePage() {
           dronecore sits above the autopilot as that layer. It also refuses missions it should not start: below, the preflight record
           from demonstration 0, where the plan needed more energy than the pack held and the forecast wind was over the limit.
         </P>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[34rem] t-small border-collapse">
-            <caption className="text-left t-small text-ink-2 pb-2">
-              Preflight record, demo-0, ArduCopter SITL. Two checks failed, so the mission was refused before arming.
-            </caption>
+        <p id="dronecore-table-1" className="t-small text-ink-2 pb-2">Preflight record, demo-0, ArduCopter SITL. Two checks failed, so the mission was refused before arming.</p>
+        <div className="overflow-x-auto" role="region" aria-labelledby="dronecore-table-1" tabIndex={0}>
+          <table aria-labelledby="dronecore-table-1" className="w-full min-w-[34rem] t-small border-collapse">
             <tbody>
               {refusal.preflight?.map((c) => (
                 <tr key={c.check} className="border-t border-rule-soft">
@@ -210,9 +208,9 @@ export default function DronecorePage() {
           The fault demonstrations inject a failure mid-flight and judge the aircraft on its required outcome: a safe landing at a known
           site. Time to decide is measured from the injection to the first decision record that answers it.
         </P>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] t-small border-collapse">
-            <caption className="text-left t-small text-ink-2 pb-2">Run 1 of each lane. All 48 runs (8 demonstrations × 2 autopilots × 3) passed.</caption>
+        <p id="dronecore-table-2" className="t-small text-ink-2 pb-2">Run 1 of each lane. All 48 runs (8 demonstrations × 2 autopilots × 3) passed.</p>
+        <div className="overflow-x-auto" role="region" aria-labelledby="dronecore-table-2" tabIndex={0}>
+          <table aria-labelledby="dronecore-table-2" className="w-full min-w-[40rem] t-small border-collapse">
             <thead>
               <tr className="border-b border-ink/70 text-left">
                 <th scope="col" className="py-2 pr-3 font-medium">Scenario</th>

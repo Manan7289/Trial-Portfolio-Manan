@@ -64,43 +64,45 @@ export default function GnssLegChart({ trials }: { trials: LegTrial[] }) {
           </button>
         ))}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto" role="img" aria-label={`${tr.label}: worst navigation error ${tr.errMax.toFixed(1)} m, largest 3 sigma ${tr.sigmaMax.toFixed(1)} m. ${tr.note}`}>
-        {[0, 10, 20, 30].map((v) => (
-          <g key={v}>
-            <line x1={44} x2={W - 8} y1={g.y(v)} y2={g.y(v)} stroke="var(--color-rule-soft)" />
-            <text x={38} y={g.y(v) + 4} textAnchor="end" fontSize={11} fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
-              {v} m
-            </text>
-          </g>
-        ))}
-        <line x1={44} x2={W - 8} y1={g.y(20)} y2={g.y(20)} stroke="var(--color-ink)" strokeDasharray="2 4" />
-        <text x={W - 10} y={g.y(20) - 5} textAnchor="end" fontSize={11} fill="var(--color-ink)" fontFamily="var(--font-mono)">
-          20 m margin
-        </text>
-        <path d={area(g.sig, g.y(0))} fill="var(--color-sage)" opacity={0.16} />
-        <path d={line(g.sig)} fill="none" stroke="var(--color-sage)" strokeWidth={1.5} />
-        <path key={k} d={line(g.err)} pathLength={1} className="draw-path" fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" />
-        {[g.lost && g.land && Math.abs(g.lost[0] - g.land[0]) < 1 ? null : g.land, g.lost].filter(Boolean).map((m) => (
-          <g key={m![1]}>
-            <line x1={g.x(m![0])} x2={g.x(m![0])} y1={top} y2={bandY + bandH} stroke="var(--color-ink)" strokeDasharray="3 3" />
-            <text x={g.x(m![0]) - 5} y={top + 12} textAnchor="end" fontSize={11} fill="var(--color-ink)" fontFamily="var(--font-mono)">
-              {m![1] === 'LOST' ? 'guard LOST' : 'LAND request'}
-            </text>
-          </g>
-        ))}
-        <text x={44} y={bandY - 6} fontSize={11} fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
-          integrity guard
-        </text>
-        {g.bands.map((b, i) => (
-          <rect key={i} x={b.x0} y={bandY} width={Math.max(0.5, b.x1 - b.x0)} height={bandH} fill={LEVEL_FILL[b.level] ?? 'var(--color-rule)'} />
-        ))}
-        <text x={44} y={H - 6} fontSize={11} fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
-          0 s
-        </text>
-        <text x={W - 8} y={H - 6} textAnchor="end" fontSize={11} fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
-          {Math.round(g.t1 - g.t0)} s after GNSS off
-        </text>
-      </svg>
+      <div className="overflow-x-auto" role="region" aria-label="Navigation error chart, scrolls sideways" tabIndex={0}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto min-w-[34rem] sm:min-w-0" role="img" aria-label={`${tr.label}: worst navigation error ${tr.errMax.toFixed(1)} m, largest 3 sigma ${tr.sigmaMax.toFixed(1)} m. ${tr.note}`}>
+          {[0, 10, 20, 30].map((v) => (
+            <g key={v}>
+              <line x1={44} x2={W - 8} y1={g.y(v)} y2={g.y(v)} stroke="var(--color-rule-soft)" />
+              <text x={38} y={g.y(v) + 4} textAnchor="end" fontSize={11} className="chart-t" fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
+                {v} m
+              </text>
+            </g>
+          ))}
+          <line x1={44} x2={W - 8} y1={g.y(20)} y2={g.y(20)} stroke="var(--color-ink)" strokeDasharray="2 4" />
+          <text x={W - 10} y={g.y(20) - 5} textAnchor="end" fontSize={11} className="chart-t" fill="var(--color-ink)" fontFamily="var(--font-mono)">
+            20 m margin
+          </text>
+          <path d={area(g.sig, g.y(0))} fill="var(--color-sage)" opacity={0.16} />
+          <path d={line(g.sig)} fill="none" stroke="var(--color-sage)" strokeWidth={1.5} />
+          <path key={k} d={line(g.err)} pathLength={1} className="draw-path" fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" />
+          {[g.lost && g.land && Math.abs(g.lost[0] - g.land[0]) < 1 ? null : g.land, g.lost].filter(Boolean).map((m) => (
+            <g key={m![1]}>
+              <line x1={g.x(m![0])} x2={g.x(m![0])} y1={top} y2={bandY + bandH} stroke="var(--color-ink)" strokeDasharray="3 3" />
+              <text x={g.x(m![0]) - 5} y={top + 12} textAnchor="end" fontSize={11} className="chart-t" fill="var(--color-ink)" fontFamily="var(--font-mono)">
+                {m![1] === 'LOST' ? 'guard LOST' : 'LAND request'}
+              </text>
+            </g>
+          ))}
+          <text x={44} y={bandY - 6} fontSize={11} className="chart-t" fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
+            integrity guard
+          </text>
+          {g.bands.map((b, i) => (
+            <rect key={i} x={b.x0} y={bandY} width={Math.max(0.5, b.x1 - b.x0)} height={bandH} fill={LEVEL_FILL[b.level] ?? 'var(--color-rule)'} />
+          ))}
+          <text x={44} y={H - 6} fontSize={11} className="chart-t" fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
+            0 s
+          </text>
+          <text x={W - 8} y={H - 6} textAnchor="end" fontSize={11} className="chart-t" fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
+            {Math.round(g.t1 - g.t0)} s after GNSS off
+          </text>
+        </svg>
+      </div>
       <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 t-small text-ink-2">
         <span><span className="inline-block w-4 h-0.5 bg-accent align-middle mr-1.5" />navigation error</span>
         <span><span className="inline-block w-4 h-2 bg-sage/30 border-t border-sage align-middle mr-1.5" />filter’s 3σ</span>

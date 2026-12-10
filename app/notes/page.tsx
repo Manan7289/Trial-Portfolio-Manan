@@ -27,7 +27,7 @@ export default function NotesIndex() {
           <span>Notes</span>
         </span>
       </h1>
-      <p className="t-lede mt-6 max-w-[40rem] text-ink-2 enter" style={{ ['--d' as string]: '200ms' }}>
+      <p className="t-lede mt-6 max-w-[40rem] text-ink-2 enter-lcp">
         Things that went wrong, or did not work as planned, in dronecore. Each note retells a dated record from the project and names it.
       </p>
       <ol className="mt-12 border-t border-ink/70">
@@ -35,7 +35,7 @@ export default function NotesIndex() {
           <li key={n.slug} className="border-b border-rule-soft" data-reveal="rise">
             <Link href={`/notes/${n.slug}`} className="group grid md:grid-cols-[10rem_1fr] gap-2 md:gap-8 py-7">
               <p className="t-small text-ink-2">
-                <span className={n.status === 'miss' ? 'text-accent' : n.status === 'in progress' ? 'text-sage' : ''}>{LABEL[n.status]}</span>
+                <span className={n.status === 'miss' ? 'text-accent' : n.status === 'in progress' ? 'text-sage-ink' : ''}>{LABEL[n.status]}</span>
                 {n.date && <time className="block t-data text-[12px] mt-1">{n.date}</time>}
               </p>
               <div>

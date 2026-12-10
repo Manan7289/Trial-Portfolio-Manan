@@ -59,7 +59,7 @@ export default function CaseShell({
                   <span style={{ ['--d' as string]: '100ms' }}>{title}</span>
                 </span>
               </h1>
-              <p className="t-lede mt-6 max-w-[40rem] enter" style={{ ['--d' as string]: '260ms' }}>
+              <p className="t-lede mt-6 max-w-[40rem] enter-lcp">
                 {dek}
               </p>
               <dl className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 enter" style={{ ['--d' as string]: '360ms' }}>

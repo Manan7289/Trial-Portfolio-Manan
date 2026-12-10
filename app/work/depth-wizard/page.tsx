@@ -96,11 +96,9 @@ export default function DepthPage() {
       </Chapter>
 
       <Chapter id="results" n={3} title="Results against baselines">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[34rem] t-small border-collapse">
-            <caption className="text-left t-small text-ink-2 pb-2">
-              GAMUS test split, 2,861 tiles, heights in metres, pooled over pixels. Model selection used the validation split only.
-            </caption>
+        <p id="depth-wizard-table-1" className="t-small text-ink-2 pb-2">GAMUS test split, 2,861 tiles, heights in metres, pooled over pixels. Model selection used the validation split only.</p>
+        <div className="overflow-x-auto" role="region" aria-labelledby="depth-wizard-table-1" tabIndex={0}>
+          <table aria-labelledby="depth-wizard-table-1" className="w-full min-w-[34rem] t-small border-collapse">
             <thead>
               <tr className="border-b border-ink/70 text-left">
                 <th scope="col" className="py-2 pr-3 font-medium">Method</th>

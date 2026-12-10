@@ -52,7 +52,7 @@ export default function Hero() {
               <span style={{ ['--d' as string]: '220ms' }}>Garg</span>
             </span>
           </h1>
-          <p className="enter t-lede mt-8 max-w-[34rem] text-ink" style={{ ['--d' as string]: '420ms' }}>
+          <p className="enter-lcp t-lede mt-8 max-w-[34rem] text-ink">
             I write the software that lets a drone know where it is, notice when it can no longer trust that, and decide what to do about
             it. My main project, dronecore, runs against real PX4 and ArduPilot firmware in software-in-the-loop. It has not flown on a
             real aircraft yet, and this site says so wherever it matters.

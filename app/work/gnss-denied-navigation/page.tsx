@@ -61,42 +61,44 @@ function DriftChart() {
   const x = scale(0, 2.2, 150, W - 16);
   const offsets = groups.map((_, i) => 28 + i * (groups[0].rows.length * rowH + 34));
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto" role="img" aria-label="Final position error as a percentage of the 5.3 km distance, per seed, before and after the full-image de-rotation fix. The limit is 2 percent.">
-      {[0, 0.5, 1, 1.5, 2].map((v) => (
-        <g key={v}>
-          <line x1={x(v)} x2={x(v)} y1={18} y2={H - 14} stroke={v === 2 ? 'var(--color-ink)' : 'var(--color-rule-soft)'} strokeDasharray={v === 2 ? '3 3' : undefined} />
-          <text x={x(v)} y={H - 2} textAnchor="middle" fontSize={11} fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
-            {v === 2 ? '2 % limit' : `${v} %`}
-          </text>
-        </g>
-      ))}
-      {groups.map((gr, gi) => {
-        const y0 = offsets[gi];
-        const after = gi === groups.length - 1;
-        return (
-          <g key={gr.label}>
-            <text x={0} y={y0 + 4} fontSize={12} fill="var(--color-ink)" fontFamily="var(--font-sans)" fontWeight={500}>
-              {after ? 'After: whole-image de-rotation' : 'Before: centre-only de-rotation'}
+    <div className="overflow-x-auto" role="region" aria-label="Drift chart, scrolls sideways" tabIndex={0}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full h-auto min-w-[34rem] sm:min-w-0" role="img" aria-label="Final position error as a percentage of the 5.3 km distance, per seed, before and after the full-image de-rotation fix. The limit is 2 percent.">
+        {[0, 0.5, 1, 1.5, 2].map((v) => (
+          <g key={v}>
+            <line x1={x(v)} x2={x(v)} y1={18} y2={H - 14} stroke={v === 2 ? 'var(--color-ink)' : 'var(--color-rule-soft)'} strokeDasharray={v === 2 ? '3 3' : undefined} />
+            <text x={x(v)} y={H - 2} textAnchor="middle" fontSize={11} className="chart-t" fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
+              {v === 2 ? '2 % limit' : `${v} %`}
             </text>
-            {gr.rows.map((r, i) => {
-              const cy = y0 + 22 + i * rowH;
-              return (
-                <g key={r.seed}>
-                  <text x={0} y={cy + 4} fontSize={11} fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
-                    seed {r.seed}
-                  </text>
-                  <line x1={x(0)} x2={x(r.final_err_pct)} y1={cy} y2={cy} stroke={after ? 'var(--color-ink)' : 'var(--color-rule)'} strokeWidth={after ? 2 : 1.5} />
-                  <circle cx={x(r.final_err_pct)} cy={cy} r={4.5} fill={after ? 'var(--color-accent)' : 'var(--color-paper)'} stroke={after ? 'var(--color-accent)' : 'var(--color-ink-2)'} strokeWidth={1.5} />
-                  <text x={x(r.final_err_pct) + 10} y={cy + 4} fontSize={11} fill="var(--color-ink)" fontFamily="var(--font-mono)">
-                    {r.final_err_pct.toFixed(2)} % · {r.final_err_m.toFixed(1)} m
-                  </text>
-                </g>
-              );
-            })}
           </g>
-        );
-      })}
-    </svg>
+        ))}
+        {groups.map((gr, gi) => {
+          const y0 = offsets[gi];
+          const after = gi === groups.length - 1;
+          return (
+            <g key={gr.label}>
+              <text x={0} y={y0 + 4} fontSize={12} className="chart-t" fill="var(--color-ink)" fontFamily="var(--font-sans)" fontWeight={500}>
+                {after ? 'After: whole-image de-rotation' : 'Before: centre-only de-rotation'}
+              </text>
+              {gr.rows.map((r, i) => {
+                const cy = y0 + 22 + i * rowH;
+                return (
+                  <g key={r.seed}>
+                    <text x={0} y={cy + 4} fontSize={11} className="chart-t" fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
+                      seed {r.seed}
+                    </text>
+                    <line x1={x(0)} x2={x(r.final_err_pct)} y1={cy} y2={cy} stroke={after ? 'var(--color-ink)' : 'var(--color-rule)'} strokeWidth={after ? 2 : 1.5} />
+                    <circle cx={x(r.final_err_pct)} cy={cy} r={4.5} fill={after ? 'var(--color-accent)' : 'var(--color-paper)'} stroke={after ? 'var(--color-accent)' : 'var(--color-ink-2)'} strokeWidth={1.5} />
+                    <text x={x(r.final_err_pct) + 10} y={cy + 4} fontSize={11} className="chart-t" fill="var(--color-ink)" fontFamily="var(--font-mono)">
+                      {r.final_err_pct.toFixed(2)} % · {r.final_err_m.toFixed(1)} m
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 
@@ -178,9 +180,9 @@ export default function GnssPage() {
           EuRoC MAV is a public dataset of a real drone’s stereo images and IMU with motion-capture ground truth. Error is the RMS
           trajectory error after a rigid alignment; the limit set before the runs was 0.35 m.
         </P>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[36rem] t-small border-collapse">
-            <caption className="text-left t-small text-ink-2 pb-2">All three passed the 0.35 m limit. Times per frame on a laptop.</caption>
+        <p id="gnss-denied-navigation-table-1" className="t-small text-ink-2 pb-2">All three passed the 0.35 m limit. Times per frame on a laptop.</p>
+        <div className="overflow-x-auto" role="region" aria-labelledby="gnss-denied-navigation-table-1" tabIndex={0}>
+          <table aria-labelledby="gnss-denied-navigation-table-1" className="w-full min-w-[36rem] t-small border-collapse">
             <thead>
               <tr className="border-b border-ink/70 text-left">
                 <th scope="col" className="py-2 pr-3 font-medium">Sequence</th>

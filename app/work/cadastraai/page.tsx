@@ -45,12 +45,13 @@ type Man = {
 };
 const MAN = manifest as unknown as Man;
 
-function ResultTable({ rows, metric, caption }: { rows: readonly (readonly [string, string, number, number])[]; metric: string; caption: string }) {
+function ResultTable({ id, rows, metric, caption }: { id: string; rows: readonly (readonly [string, string, number, number])[]; metric: string; caption: string }) {
   const best = Math.max(...rows.map((r) => r[3]));
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[34rem] t-small border-collapse">
-        <caption className="text-left t-small text-ink-2 pb-2">{caption}</caption>
+    <>
+    <p id={id} className="t-small text-ink-2 pb-2">{caption}</p>
+    <div className="overflow-x-auto" role="region" aria-labelledby={id} tabIndex={0}>
+      <table aria-labelledby={id} className="w-full min-w-[34rem] t-small border-collapse">
         <thead>
           <tr className="border-b border-ink/70 text-left">
             <th scope="col" className="py-2 pr-3 font-medium">Exp</th>
@@ -71,6 +72,7 @@ function ResultTable({ rows, metric, caption }: { rows: readonly (readonly [stri
         </tbody>
       </table>
     </div>
+    </>
   );
 }
 
@@ -134,12 +136,12 @@ export default function CadastraPage() {
           averaging. E3 swaps in a SegFormer-B2 with the same pipeline. E4 is the model with the best validation score plus test-time
           augmentation and a threshold tuned on validation only.
         </P>
-        <ResultTable
+        <ResultTable id="inria-results"
           rows={INRIA}
           metric="IoU"
           caption="Building footprints, Inria: tiles 9–13 of five cities, 25 full 5000 × 5000 tiles. E4 is E3 with TTA and a tuned threshold (0.7890)."
         />
-        <ResultTable rows={UAVID} metric="mIoU" caption="Drone scenes, UAVid: official test split, 150 frames from 15 flights, 8 classes. E4 is E3 with TTA (0.7022)." />
+        <ResultTable id="uavid-results" rows={UAVID} metric="mIoU" caption="Drone scenes, UAVid: official test split, 150 frames from 15 flights, 8 classes. E4 is E3 with TTA (0.7022)." />
         <Note label="Reading the gain fairly">
           Against the hackathon model scored without TTA, E4’s gain looks larger. The fair comparison gives both the same test-time
           rules: +0.041 IoU on Inria and +0.060 mIoU on UAVid. The edge head (E5) separates touching roofs and is best on Inria at

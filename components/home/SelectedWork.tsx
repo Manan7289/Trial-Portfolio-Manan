@@ -21,16 +21,16 @@ function IntegritySpark() {
   const t1 = rows[rows.length - 1][it];
   const ymax = 30;
   const x = scale(t0, t1, 0, 600);
-  const y = scale(0, ymax, 200, 10);
+  const y = scale(0, ymax, 200, 30);
   const sig = rows.map((r) => [x(r[it]), y(Math.min(ymax, r[is]))] as [number, number]);
   const err = rows.map((r) => [x(r[it]), y(Math.min(ymax, r[ie]))] as [number, number]);
   const landReq = trial.guard.find((g) => g[1].startsWith('LAND_REQUEST'));
   return (
-    <svg viewBox="0 0 600 220" className="block w-full h-auto" role="img" aria-label={`Position error stayed below its reported three-sigma bound for the whole recorded leg; worst ${trial.nav_err_max_m.toFixed(1)} metres.`}>
+    <svg viewBox="0 0 600 232" className="spark block w-full h-auto" role="img" aria-label={`Position error stayed below its reported three-sigma bound for the whole recorded leg; worst ${trial.nav_err_max_m.toFixed(1)} metres.`}>
       {[0, 10, 20, 30].map((v) => (
         <g key={v}>
           <line x1={0} x2={600} y1={y(v)} y2={y(v)} stroke="var(--color-rule-soft)" strokeWidth={1} />
-          <text x={4} y={y(v) - 4} fontSize={11} fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
+          <text x={4} y={y(v) - 4} fontSize={11} className="chart-t" fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
             {v} m
           </text>
         </g>
@@ -40,13 +40,13 @@ function IntegritySpark() {
       <path d={line(err)} pathLength={1} className="draw-path" fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" />
       {landReq && (
         <g>
-          <line x1={x(landReq[0])} x2={x(landReq[0])} y1={10} y2={200} stroke="var(--color-ink)" strokeDasharray="3 3" />
-          <text x={x(landReq[0]) - 6} y={22} textAnchor="end" fontSize={11} fill="var(--color-ink)" fontFamily="var(--font-mono)">
+          <line x1={x(landReq[0])} x2={x(landReq[0])} y1={30} y2={200} stroke="var(--color-ink)" strokeDasharray="3 3" />
+          <text x={x(landReq[0]) - 6} y={46} textAnchor="end" fontSize={11} className="chart-t" fill="var(--color-ink)" fontFamily="var(--font-mono)">
             LAND request
           </text>
         </g>
       )}
-      <text x={596} y={214} textAnchor="end" fontSize={11} fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
+      <text x={596} y={226} textAnchor="end" fontSize={11} className="chart-t" fill="var(--color-ink-2)" fontFamily="var(--font-mono)">
         {Math.round(t1 - t0)} s with GNSS off
       </text>
     </svg>
@@ -103,9 +103,9 @@ export default function SelectedWork() {
           <Link
             href={`/work/${cad.slug}`}
             className="group col-span-12 md:col-span-6 md:order-2 md:col-start-7 relative block focus-visible:outline-offset-4"
-            aria-label={`${cad.title}: case study`}
             data-reveal="wipe"
           >
+            <span className="sr-only">{cad.title} case study: </span>
             <ViewTransition name={`media-${cad.slug}`} share="morph" default="none">
               <div className="relative aspect-square overflow-hidden bg-ink">
                 <Image src="/work/cadastraai/inria-3-image.webp" alt="" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
@@ -174,10 +174,10 @@ export default function SelectedWork() {
           <Link
             href={`/work/${depth.slug}`}
             className="group col-span-12 md:col-span-6 md:col-start-7 relative block"
-            aria-label={`${depth.title}: case study`}
             data-reveal="wipe"
             style={{ ['--d' as string]: '120ms' }}
           >
+            <span className="sr-only">{depth.title} case study: </span>
             <ViewTransition name={`media-${depth.slug}`} share="morph" default="none">
               <div className="relative aspect-square overflow-hidden bg-ink">
                 <Image src="/work/depth-wizard/PHL_4529-rgb.webp" alt="" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" />
