@@ -18,7 +18,7 @@
 
 - [ ] Review the site locally (`npm run build`, then `npx next start -p 3100`)
 - [ ] Approve pushing the pass 3 commit and deploying
-- [ ] Review resume v14 and confirm or remove the "0.85 m" line (see ASSET_REQUIREMENTS)
+- [x] Remove the untraced "0.85 m" line from resume v14 (done 2026-12-10)
 
 ## Open
 

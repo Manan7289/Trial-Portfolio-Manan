@@ -73,8 +73,8 @@ Results on 2026-12-10, at the audit commit: tsc clean; eslint clean; data tests 
 - Inria comparison crops are 366 px, cut from the report figure.
 - Next's default targets ship about 14 kB of legacy polyfills (Lighthouse note); not changed.
 - The resume PDF (`public/Manan_Garg_Resume.pdf`) is built outside this repo from
-  `D:\internship\01_candidate_profile_and_cvs\resume_v14\resume.md` with that folder's `build.py --size 10`. One line
-  in it is not traced to a source record: "held 20 m squares within 0.85 m" (see ASSET_REQUIREMENTS).
+  `D:\internship\01_candidate_profile_and_cvs\resume_v14\resume.md` with that folder's `build.py --size 10`. Its one untraced claim
+  ("held 20 m squares within 0.85 m") was removed on 2026-12-10 at Manan's request.
 - `public/depth_wizard/slide_*.png` are served but not linked, by Manan's decision.
   `public/dronecore/demo-1-flight.mp4` (2 MB) is also unlinked; left in place pending his call.
 
