@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import Nav from '@/components/site/Nav';
 import Footer from '@/components/site/Footer';
+import ChromeGate from '@/components/site/ChromeGate';
 import RevealObserver from '@/components/site/RevealObserver';
 import Providers from '@/components/Providers';
 import { GITHUB, LINKEDIN, SITE_URL } from '@/data/site';
@@ -81,11 +82,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <Providers>
-          <Nav />
+          <ChromeGate>
+            <Nav />
+          </ChromeGate>
           <main id="main" className="flex-grow pt-16">
             {children}
           </main>
-          <Footer />
+          <ChromeGate>
+            <Footer />
+          </ChromeGate>
           <RevealObserver />
         </Providers>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }} />
