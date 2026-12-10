@@ -37,7 +37,7 @@ Why not a serif: the first pass set headings in Fraunces on warm cream with a te
 common look of generated "editorial" portfolios. A grotesk with a mono companion fits an engineering record better,
 and one family is 50 kB lighter than Fraunces plus Inter.
 
-Both load through `next/font/local` with `display: swap`, which gives size-adjusted fallbacks and no layout shift.
+Both load through `next/font/local` with `display: swap` from files in `app/fonts/` (copied from the fontsource packages; licence in `app/fonts/OFL-IBM-Plex.txt`), which gives size-adjusted fallbacks and no layout shift.
 
 Scale: `.t-h1`, `.t-h2`, `.t-h3` use `clamp()`; numbers use `.num` (tabular figures).
 

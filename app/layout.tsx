@@ -28,7 +28,7 @@ const plexMono = localFont({
 });
 
 const description =
-  'Manan Garg writes robotics and autonomy software: dronecore, onboard navigation, health monitoring and mission decisions for multirotors, validated against PX4 and ArduPilot in software-in-the-loop; plus computer vision on drone and satellite imagery.';
+  'Manan Garg writes robotics and autonomy software: dronecore, onboard navigation, health monitoring and mission decisions for multirotors, tested against unmodified PX4 and ArduPilot firmware in software-in-the-loop (not yet flown); plus computer vision on drone and satellite imagery.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

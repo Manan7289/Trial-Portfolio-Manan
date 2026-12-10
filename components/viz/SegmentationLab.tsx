@@ -38,7 +38,7 @@ export function InriaCompare({ samples }: { samples: InriaSample[] }) {
   const pick = (v: LayerKey, set: (k: LayerKey) => void, name: string) => (
     <label className="t-small flex items-center gap-2">
       <span className="text-ink-2">{name}</span>
-      <select value={v} onChange={(e) => set(e.target.value as LayerKey)} className="bg-paper border border-rule rounded-[2px] px-2 py-1 t-small">
+      <select name={`seg-layer-${name.toLowerCase()}`} value={v} onChange={(e) => set(e.target.value as LayerKey)} className="bg-paper border border-rule rounded-[2px] px-2 py-1 t-small">
         {(Object.keys(LAYERS) as LayerKey[]).map((k) => (
           <option key={k} value={k}>
             {LAYERS[k].label}

@@ -13,7 +13,7 @@ export default function Contact() {
           </p>
           <p className="mt-8">
             <a href={`mailto:${EMAIL}`} className="font-display text-[clamp(1.35rem,3vw,2.1rem)] link break-all">
-              {EMAIL.toLowerCase()}
+              {EMAIL}
             </a>
           </p>
         </div>

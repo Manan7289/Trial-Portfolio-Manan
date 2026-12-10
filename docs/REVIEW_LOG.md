@@ -2,6 +2,41 @@
 
 Self-review passes on the production build (`next start -p 3100`), newest first. Only measured results are recorded.
 
+## Pass 4 — 2026-12-10: production-readiness audit
+
+**Checks:** `tsc` clean, `eslint` clean, `npm run test:data` 8/8, `npm run build` 21 routes, `npm audit` 0
+vulnerabilities.
+
+**Fixed**
+1. Unused dependencies removed: four fontsource packages (the font files were already copied to `app/fonts/`; the
+   OFL licence is now kept there). Unused `SPRING` and `EASE_IN_OUT` motion constants removed.
+2. Next starter SVGs removed from `public/` (`file`, `globe`, `next`, `vercel`, `window`), none referenced.
+3. Conflicting instructions deleted: `system-instructions.md` (dark glassmorphism theme), `brand-guidelines.md`
+   (cream and grain), `progress.md`, `PROJECT_REVIEW_REPORT.md`. README rewritten; it described removed components.
+4. Meta description said "validated against PX4 and ArduPilot"; now "tested against unmodified PX4 and ArduPilot
+   firmware in software-in-the-loop (not yet flown)".
+5. Flagship ledger showed the raw 2,803; it now shows the documented display value, 2,800+.
+6. Email stored in lowercase in `data/site.ts`; the render-time lowercasing is gone.
+7. The resume PDF contradicted the site (1.41 m MAE, "4–6 month", Inria 0.795, UAVid 0.634 → 0.700, 2,500+ tests,
+   1.4–1.6 % drift, "Built the Flask backend"). Rebuilt as v14 with the documented figures; one page, as before.
+8. 3D view: `renderer.forceContextLoss()` on close, so repeated open/close does not exhaust WebGL contexts.
+9. Comparison `<select>`s had no `name` (Chrome issue); named.
+
+**Verified**
+- Every number in the rendered text of all routes matches `docs/PROJECT_FACTS.md`; headline dronecore figures were
+  re-read from the dronecore repo (48/48 records with `pass: true` at `37c5c0f`; 2,803 tests at `42c9d91`; 17/17;
+  27/30; 160/221, 6/6, 81/107).
+- No copy claims hardware, HITL, bench or flight results.
+- Links: 51 internal URLs and assets 200, 82 anchors resolve, unknown route 404, GitHub and LinkedIn 200.
+- Lighthouse (accessibility, best practices, SEO): 100 on every route tested.
+- Homepage, 4× CPU and Slow 4G at 412 px: LCP 2.4 s, CLS 0.00.
+- Reduced motion (browser setting on): CSS durations 0.01 ms, no hidden reveals, viewer opens at the end.
+- Idle: 0 animation frames at rest; viewer 60 frames/s only while visible and playing, 0 when scrolled away;
+  three.js loaded only on opening the 3D view, 0 frames/s while idle.
+- Keyboard: compare slider arrows, Home, End; skip link to `#main`.
+
+**Not verified:** screen reader, Safari/iOS, Firefox.
+
 ## Pass 3 — 2026-12-10: design review (creative direction, motion, imagery)
 
 Screenshots of every route at 1440, 768 and 375 px, read as a creative director, a motion designer and a robotics
@@ -115,6 +150,5 @@ build: duplicate LAND label in the GNSS chart, hero mode labels overlapping, the
 ## Still to check by hand
 
 - A real screen reader pass (VoiceOver or NVDA). Only the accessibility tree and Lighthouse were checked.
-- Reduced motion with the OS setting on, on a real device. The CSS and hook paths are in place; I did not emulate
-  the media query in this session.
+- Reduced motion was checked in Chrome with the setting on (pass 4); not on a phone.
 - Safari, for the view transitions and the canvas recolouring.

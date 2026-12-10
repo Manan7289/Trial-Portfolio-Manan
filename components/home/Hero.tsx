@@ -200,7 +200,7 @@ export default function Hero() {
             </div>
             <p className="mt-6 text-[0.9375rem]">
               <a href={`mailto:${EMAIL}`} className="link">
-                {EMAIL.toLowerCase()}
+                {EMAIL}
               </a>
             </p>
             <p className="mt-10 pt-5 border-t border-rule-soft t-small text-ink-2 max-w-[30rem]">{AVAILABILITY}</p>

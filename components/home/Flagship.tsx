@@ -6,7 +6,7 @@ import { DRONECORE } from '@/data/facts';
 const LEDGER = [
   { k: 'SITL demonstration runs', v: DRONECORE.sitlDemos.value },
   { k: 'safety cases in SITL', v: DRONECORE.safetyCases.value },
-  { k: 'tests passing', v: DRONECORE.tests.passed.toLocaleString('en') },
+  { k: 'automated tests passed', v: DRONECORE.tests.display },
   { k: 'flights on a real aircraft', v: '0' },
 ];
 
