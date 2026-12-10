@@ -51,7 +51,7 @@ export const NOTES: Note[] = [
     ],
     source: 'dronecore docs/research/45-gnss-denied-g7-frame-stall.md; results/g7/sitl_nav_down_a93_west.json, sitl_nav_down_a94_control.json',
     status: 'result',
-    related: { href: '/work/gnss-denied-navigation#integrity', label: 'The two flights, side by side' },
+    related: { href: '/work/gnss-denied-navigation#sitl-leg', label: 'The two flights, side by side' },
   },
   {
     slug: 'loop-closure-stays-off',
