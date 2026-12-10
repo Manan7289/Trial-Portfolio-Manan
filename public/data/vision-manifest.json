@@ -1,0 +1,334 @@
+{
+ "cadastraai": {
+  "inria": {
+   "source": "cadstrai: results/figures/inria_5_examples.png (ml/report.py), Inria held-out test tiles",
+   "note": "Crops of the report figure; masks are the figure's downsampled renders. Per-crop IoU is computed on these crops only and is not the test-set metric.",
+   "samples": [
+    {
+     "id": "inria-1",
+     "size": [
+      366,
+      366
+     ],
+     "stats": {
+      "e1": {
+       "iou_this_crop": 0.617,
+       "fp_px": 309,
+       "fn_px": 495
+      },
+      "e4": {
+       "iou_this_crop": 0.649,
+       "fp_px": 365,
+       "fn_px": 391
+      }
+     }
+    },
+    {
+     "id": "inria-2",
+     "size": [
+      366,
+      366
+     ],
+     "stats": {
+      "e1": {
+       "iou_this_crop": 0.681,
+       "fp_px": 2525,
+       "fn_px": 7333
+      },
+      "e4": {
+       "iou_this_crop": 0.793,
+       "fp_px": 2024,
+       "fn_px": 4265
+      }
+     }
+    },
+    {
+     "id": "inria-3",
+     "size": [
+      366,
+      366
+     ],
+     "stats": {
+      "e1": {
+       "iou_this_crop": 0.751,
+       "fp_px": 3779,
+       "fn_px": 5740
+      },
+      "e4": {
+       "iou_this_crop": 0.802,
+       "fp_px": 4571,
+       "fn_px": 3149
+      }
+     }
+    }
+   ]
+  },
+  "uavid": {
+   "source": "cadstrai: results/figures/uavid_5_examples.png (ml/report.py), UAVid official test split",
+   "note": "Class layers are recovered from the figure's colour masks by exact palette snapping. Shares are of this crop's pixels, not test-set metrics.",
+   "classes": [
+    {
+     "name": "Clutter",
+     "rgb": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "Building",
+     "rgb": [
+      128,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "Road",
+     "rgb": [
+      128,
+      64,
+      128
+     ]
+    },
+    {
+     "name": "Tree",
+     "rgb": [
+      0,
+      128,
+      0
+     ]
+    },
+    {
+     "name": "Low vegetation",
+     "rgb": [
+      128,
+      128,
+      0
+     ]
+    },
+    {
+     "name": "Moving car",
+     "rgb": [
+      64,
+      0,
+      128
+     ]
+    },
+    {
+     "name": "Static car",
+     "rgb": [
+      192,
+      0,
+      192
+     ]
+    },
+    {
+     "name": "Human",
+     "rgb": [
+      64,
+      64,
+      0
+     ]
+    }
+   ],
+   "samples": [
+    {
+     "id": "uavid-1",
+     "size": [
+      366,
+      366
+     ],
+     "class_share": {
+      "gt": {
+       "Clutter": 0.2083,
+       "Building": 0.2646,
+       "Road": 0.1791,
+       "Tree": 0.2554,
+       "Low vegetation": 0.0422,
+       "Moving car": 0.0143,
+       "Static car": 0.0211,
+       "Human": 0.0149
+      },
+      "e1": {
+       "Clutter": 0.1571,
+       "Building": 0.2633,
+       "Road": 0.2208,
+       "Tree": 0.2528,
+       "Low vegetation": 0.0478,
+       "Moving car": 0.0137,
+       "Static car": 0.0248,
+       "Human": 0.0197
+      },
+      "e4": {
+       "Clutter": 0.155,
+       "Building": 0.2731,
+       "Road": 0.2242,
+       "Tree": 0.2477,
+       "Low vegetation": 0.0474,
+       "Moving car": 0.0134,
+       "Static car": 0.0233,
+       "Human": 0.0159
+      }
+     },
+     "pixel_agreement_this_crop": {
+      "e1": 0.856,
+      "e4": 0.868
+     }
+    },
+    {
+     "id": "uavid-2",
+     "size": [
+      366,
+      366
+     ],
+     "class_share": {
+      "gt": {
+       "Clutter": 0.1789,
+       "Building": 0.289,
+       "Road": 0.2295,
+       "Tree": 0.235,
+       "Low vegetation": 0.0284,
+       "Moving car": 0.012,
+       "Static car": 0.0125,
+       "Human": 0.0149
+      },
+      "e1": {
+       "Clutter": 0.1836,
+       "Building": 0.2761,
+       "Road": 0.2322,
+       "Tree": 0.232,
+       "Low vegetation": 0.03,
+       "Moving car": 0.0095,
+       "Static car": 0.0207,
+       "Human": 0.0159
+      },
+      "e4": {
+       "Clutter": 0.1856,
+       "Building": 0.284,
+       "Road": 0.2312,
+       "Tree": 0.2335,
+       "Low vegetation": 0.0237,
+       "Moving car": 0.0084,
+       "Static car": 0.0194,
+       "Human": 0.0143
+      }
+     },
+     "pixel_agreement_this_crop": {
+      "e1": 0.886,
+      "e4": 0.903
+     }
+    },
+    {
+     "id": "uavid-3",
+     "size": [
+      366,
+      366
+     ],
+     "class_share": {
+      "gt": {
+       "Clutter": 0.1877,
+       "Building": 0.2217,
+       "Road": 0.2454,
+       "Tree": 0.287,
+       "Low vegetation": 0.0223,
+       "Moving car": 0.008,
+       "Static car": 0.0136,
+       "Human": 0.0144
+      },
+      "e1": {
+       "Clutter": 0.2073,
+       "Building": 0.1931,
+       "Road": 0.2517,
+       "Tree": 0.2616,
+       "Low vegetation": 0.0467,
+       "Moving car": 0.0092,
+       "Static car": 0.0123,
+       "Human": 0.0181
+      },
+      "e4": {
+       "Clutter": 0.1838,
+       "Building": 0.2182,
+       "Road": 0.2639,
+       "Tree": 0.2685,
+       "Low vegetation": 0.0291,
+       "Moving car": 0.008,
+       "Static car": 0.0133,
+       "Human": 0.0151
+      }
+     },
+     "pixel_agreement_this_crop": {
+      "e1": 0.846,
+      "e4": 0.882
+     }
+    }
+   ]
+  }
+ },
+ "depth_wizard": {
+  "source": "depth-wizard: weights/test_samples.npz and weights/results.json",
+  "run": {
+   "name": "v4_gamus_only",
+   "backbone": "Small",
+   "train_tiles": 5004,
+   "train_cities": [
+    "DC",
+    "NYC",
+    "PHL"
+   ],
+   "test_tiles": 2861,
+   "test_mae_m": 1.79,
+   "test_rmse_m": 4.08,
+   "test_corr": 0.837,
+   "zero_baseline_mae_m": 4.43
+  },
+  "note": "Samples saved by this run, not by the headline run (v3a_base). The heights grid is a 4x4 block mean at 128x128 (about 2.6 m cells). Heights are above-ground (LiDAR AGL), metres.",
+  "grid": 128,
+  "tiles": [
+   {
+    "id": "NYC_04208",
+    "city": "NYC",
+    "px": 512,
+    "gsd_m": 0.66,
+    "vmax_m": 20.0,
+    "mae_m_this_tile": 1.1,
+    "rmse_m_this_tile": 2.84,
+    "max_height_lidar_m": 34.2,
+    "max_height_pred_m": 10.0
+   },
+   {
+    "id": "PHL_4529",
+    "city": "PHL",
+    "px": 512,
+    "gsd_m": 0.66,
+    "vmax_m": 31.0,
+    "mae_m_this_tile": 2.19,
+    "rmse_m_this_tile": 4.8,
+    "max_height_lidar_m": 50.1,
+    "max_height_pred_m": 32.0
+   },
+   {
+    "id": "PHL_5448",
+    "city": "PHL",
+    "px": 512,
+    "gsd_m": 0.66,
+    "vmax_m": 26.0,
+    "mae_m_this_tile": 3.19,
+    "rmse_m_this_tile": 4.67,
+    "max_height_lidar_m": 40.3,
+    "max_height_pred_m": 13.3
+   },
+   {
+    "id": "PHL_3841",
+    "city": "PHL",
+    "px": 512,
+    "gsd_m": 0.66,
+    "vmax_m": 128.0,
+    "mae_m_this_tile": 8.38,
+    "rmse_m_this_tile": 16.7,
+    "max_height_lidar_m": 135.1,
+    "max_height_pred_m": 50.3
+   }
+  ]
+ }
+}
