@@ -7,3 +7,23 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Manan Garg portfolio
+
+Robotics and autonomy software portfolio. Read these before changing anything:
+
+- `docs/PROJECT_FACTS.md`: every published number, its source and its tier. `data/facts.ts` mirrors it; change both.
+- `docs/DESIGN_SYSTEM.md`: tokens, type, layout, components.
+- `docs/ANIMATION_SPEC.md`: motion tokens and rules (never start the LCP element at opacity 0).
+- `docs/PORTFOLIO_V2_SPEC.md`: routes, data pipeline, checks.
+- `docs/REVIEW_LOG.md`, `docs/TASKS.md`, `docs/ASSET_REQUIREMENTS.md`.
+
+Rules:
+
+- Never claim evidence above SITL. Tiers are model, dataset and sitl; there is no HITL, bench or flight evidence.
+- Never invent telemetry, metrics or imagery. Data comes from `scripts/extract/` reading the source repositories.
+- Credit teammates' work as theirs (see the credit table in PROJECT_FACTS).
+- Do not push or deploy without Manan's explicit approval. Never force-push.
+- Leave untracked files in `certifications/` alone.
+
+Checks: `npx tsc --noEmit`, `npx eslint .`, `npm run test:data`, `npm run build`.

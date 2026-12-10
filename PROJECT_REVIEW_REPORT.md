@@ -1,3 +1,5 @@
+> **Deprecated (2026-12-10).** Describes the November 2026 site. Current state: `docs/REVIEW_LOG.md` and `docs/PROJECT_FACTS.md`. Figures below (for example 1,782 tests) are out of date.
+
 # Engineering report: portfolio rework (November 2026)
 
 What changed, why, what was tested and what is still open. Written on 2026-11-21 against Next.js 16.3.8,
