@@ -1,12 +1,6 @@
 import Link from 'next/link';
 import SectionTitle from '@/components/site/SectionTitle';
 
-const PRACTICE = [
-  'Say what the evidence is: simulated, software-in-the-loop, or flown. Nothing on this site has flown yet.',
-  'Measure against a baseline before calling a result good.',
-  'Write the failure cases down first, then make the system handle them.',
-];
-
 /** Each group names where it was actually used, so a reader can check it. */
 const CAPABILITIES: { group: string; items: string; where: { href: string; label: string }[] }[] = [
   {
@@ -69,12 +63,12 @@ const CERTS = [
 
 export default function About() {
   return (
-    <section id="about" aria-labelledby="about-title" className="scroll-mt-20 grain">
+    <section id="about" aria-labelledby="about-title" className="scroll-mt-20">
       <div className="wrap py-[clamp(4.5rem,9vw,7rem)]">
         <SectionTitle id="about-title" title="About" />
 
         <div className="grid-12 gap-y-12">
-          <div className="col-span-12 md:col-span-6" data-reveal="rise">
+          <div className="col-span-12 md:col-span-6">
             <p className="t-lede">
               I’m a computer science student at Bennett University, working on the software side of autonomous aircraft: estimation,
               mission logic and the checks that decide when a system should stop trusting itself.
@@ -83,18 +77,9 @@ export default function About() {
               Most of my time goes into dronecore, which I designed and built on my own. Before that I worked in teams on geospatial
               machine learning, which is where I learned to judge a model against a baseline and a held-out set before calling it good.
             </p>
-            <h3 className="t-label mt-10">How I work</h3>
-            <ol className="mt-4 space-y-3">
-              {PRACTICE.map((p, i) => (
-                <li key={p} className="flex gap-4 t-body">
-                  <span className="t-data text-accent pt-0.5">{i + 1}</span>
-                  <span>{p}</span>
-                </li>
-              ))}
-            </ol>
           </div>
 
-          <aside className="col-span-12 md:col-span-5 md:col-start-8" data-reveal="rise" style={{ ['--d' as string]: '100ms' }}>
+          <aside className="col-span-12 md:col-span-5 md:col-start-8">
             <h3 className="t-label">Education</h3>
             <p className="t-h3 mt-3">B.Tech, Computer Science and Engineering</p>
             <p className="t-body text-ink-2 mt-1">Bennett University, Greater Noida</p>
@@ -113,15 +98,15 @@ export default function About() {
         </div>
 
         <div className="mt-[clamp(3.5rem,7vw,5.5rem)]">
-          <h3 className="t-h3" data-reveal="rise">
+          <h3 className="t-h3">
             Capabilities
           </h3>
-          <p className="t-small text-ink-2 mt-2 max-w-[38rem]" data-reveal="rise">
+          <p className="t-small text-ink-2 mt-2 max-w-[38rem]">
             Grouped by where I have used them; each links to the work that shows it.
           </p>
           <dl className="mt-6">
             {CAPABILITIES.map((c) => (
-              <div key={c.group} className="grid-12 gap-y-2 py-5 border-t border-rule-soft last:border-b" data-reveal="rise">
+              <div key={c.group} className="grid-12 gap-y-2 py-5 border-t border-rule-soft last:border-b">
                 <dt className="col-span-12 md:col-span-3 font-medium">{c.group}</dt>
                 <dd className="col-span-12 md:col-span-6 t-body text-ink-2">{c.items}</dd>
                 <dd className="col-span-12 md:col-span-3 t-small md:text-right">
@@ -140,12 +125,12 @@ export default function About() {
         </div>
 
         <div className="mt-[clamp(3.5rem,7vw,5.5rem)]">
-          <h3 className="t-h3" data-reveal="rise">
+          <h3 className="t-h3">
             Experience
           </h3>
           <ul className="mt-6">
             {EXPERIENCE.map((e) => (
-              <li key={e.org} className="grid-12 gap-y-1 py-5 border-t border-rule-soft last:border-b" data-reveal="rise">
+              <li key={e.org} className="grid-12 gap-y-1 py-5 border-t border-rule-soft last:border-b">
                 <p className="col-span-12 md:col-span-3 t-data text-ink-2 pt-0.5">{e.period}</p>
                 <div className="col-span-12 md:col-span-8">
                   <p>

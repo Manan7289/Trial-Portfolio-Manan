@@ -32,13 +32,13 @@ function Layer({ id, k }: { id: string; k: LayerKey }) {
 /** Building footprints on Inria test crops: any two layers side by side, with error maps from the real masks. */
 export function InriaCompare({ samples }: { samples: InriaSample[] }) {
   const [i, setI] = useState(2);
-  const [left, setLeft] = useState<LayerKey>('e1err');
-  const [right, setRight] = useState<LayerKey>('e4err');
+  const [left, setLeft] = useState<LayerKey>('e1');
+  const [right, setRight] = useState<LayerKey>('e4');
   const s = samples[i];
   const pick = (v: LayerKey, set: (k: LayerKey) => void, name: string) => (
     <label className="t-small flex items-center gap-2">
       <span className="text-ink-2">{name}</span>
-      <select value={v} onChange={(e) => set(e.target.value as LayerKey)} className="bg-paper border border-rule rounded-[2px] px-2 py-1 t-small">
+      <select name={`seg-layer-${name.toLowerCase()}`} value={v} onChange={(e) => set(e.target.value as LayerKey)} className="bg-paper border border-rule rounded-[2px] px-2 py-1 t-small">
         {(Object.keys(LAYERS) as LayerKey[]).map((k) => (
           <option key={k} value={k}>
             {LAYERS[k].label}
@@ -141,7 +141,7 @@ export function UavidExplorer({ classes, samples }: { classes: UClass[]; samples
   }, [s.id, src, cls, classes]);
 
   return (
-    <div className="grid lg:grid-cols-[minmax(0,1fr)_16rem] gap-6">
+    <div className="grid lg:grid-cols-[minmax(0,1fr)_18rem] gap-6">
       <div className="relative aspect-square bg-ink overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`${BASE}/${s.id}-image.webp`} alt={`UAVid test frame, crop ${i + 1}`} className="absolute inset-0 w-full h-full object-cover" />
@@ -166,13 +166,13 @@ export function UavidExplorer({ classes, samples }: { classes: UClass[]; samples
           ))}
         </div>
         <table className="w-full t-small">
-          <caption className="text-left text-ink-2 pb-1">Share of this crop’s pixels. Select a class.</caption>
+          <caption className="text-left text-ink-2 pb-1">Share of this crop’s pixels, %. Select a class.</caption>
           <thead>
             <tr className="text-ink-2 text-right">
               <th scope="col" className="text-left font-normal">Class</th>
-              <th scope="col" className="font-normal">Truth</th>
-              <th scope="col" className="font-normal">E1</th>
-              <th scope="col" className="font-normal">E4</th>
+              <th scope="col" className="font-normal pl-3">Truth</th>
+              <th scope="col" className="font-normal pl-3">E1</th>
+              <th scope="col" className="font-normal pl-3">E4</th>
             </tr>
           </thead>
           <tbody>
@@ -185,7 +185,7 @@ export function UavidExplorer({ classes, samples }: { classes: UClass[]; samples
                   </button>
                 </th>
                 {(['gt', 'e1', 'e4'] as const).map((m) => (
-                  <td key={m} className="t-data text-right py-1">
+                  <td key={m} className="t-data text-right py-1 pl-3">
                     {((s.class_share[m][k.name] ?? 0) * 100).toFixed(1)}
                   </td>
                 ))}

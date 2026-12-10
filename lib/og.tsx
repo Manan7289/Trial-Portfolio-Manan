@@ -13,7 +13,7 @@ export function ogCard({ kicker, title, line, foot }: { kicker: string; title: s
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: '#f1efe7',
+          background: '#f2f1ed',
           color: '#1c2220',
           padding: '72px 80px',
         }}

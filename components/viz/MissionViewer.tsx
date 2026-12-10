@@ -35,21 +35,33 @@ const MODE_TONE: Record<string, string> = {
   DIVERT: '#e0885e',
 };
 const tone = (m: string) => MODE_TONE[m] ?? '#c9c4b6';
+/** Tones too dark for the plate's dark text; the badge switches to light text on these. */
+const DARK_TONES = new Set(['#55605b']);
 
-function useMission(demo: string, ap: 'ardupilot' | 'px4') {
-  const [state, setState] = useState<{ key: string; mission: Mission | null; error: boolean }>({ key: '', mission: null, error: false });
+/**
+ * Loads a recording. A `seed` passed from the server is used without a fetch, so the first render already has the
+ * viewer's full height (no layout shift, and scroll restoration lands where the reader left). While another recording
+ * loads, the last one stays on screen instead of collapsing to a placeholder.
+ */
+function useMission(demo: string, ap: 'ardupilot' | 'px4', seed?: Mission) {
   const key = `${demo}-${ap}`;
+  const [state, setState] = useState<{ key: string; mission: Mission | null; error: boolean }>(
+    seed ? { key: seed.id, mission: seed, error: false } : { key: '', mission: null, error: false },
+  );
   useEffect(() => {
+    if (state.key === key && state.mission) return;
     let alive = true;
     fetch(missionUrl(demo, ap))
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((m: Mission) => alive && setState({ key, mission: m, error: false }))
-      .catch(() => alive && setState({ key, mission: null, error: true }));
+      .catch(() => alive && setState((s) => ({ key, mission: s.mission, error: true })));
     return () => {
       alive = false;
     };
+    // state is read only to skip a fetch for what is already loaded
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demo, ap, key]);
-  return state.key === key ? state : { key, mission: null, error: false };
+  return { mission: state.mission, error: state.key === key && state.error, loading: state.key !== key };
 }
 
 const REDUCED_Q = '(prefers-reduced-motion: reduce)';
@@ -60,18 +72,26 @@ function subscribeReduced(cb: () => void) {
 }
 const getReduced = () => window.matchMedia(REDUCED_Q).matches;
 
-export default function MissionViewer({ initial = 'demo-5c-compass', id = 'mission' }: { initial?: string; id?: string }) {
+export default function MissionViewer({
+  initial = 'demo-5c-compass',
+  id = 'mission',
+  seed,
+}: {
+  initial?: string;
+  id?: string;
+  /** the initial recording (ArduCopter), passed from a server component */
+  seed?: unknown;
+}) {
   const [demo, setDemo] = useState(initial);
   const [ap, setAp] = useState<'ardupilot' | 'px4'>('ardupilot');
   const [view, setView] = useState<View>('oblique');
   const [speed, setSpeed] = useState<number>(4);
   const [playing, setPlaying] = useState(false);
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
-  const { mission, error } = useMission(demo, ap);
-
+  const { mission, error, loading } = useMission(demo, ap, seed as Mission | undefined);
 
   return (
-    <div className="plate survey rounded-[2px] border border-plate-rule" id={id}>
+    <div className="plate survey rounded-[2px] border border-plate-rule" id={id} aria-busy={loading}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-plate-rule">
         <div className="seg" role="group" aria-label="Recorded mission">
           {MISSIONS.map((m) => (
@@ -98,6 +118,7 @@ export default function MissionViewer({ initial = 'demo-5c-compass', id = 'missi
         </div>
       </div>
 
+      {error && <p className="px-5 pt-3 t-small text-accent-light">That recording could not be loaded; showing the previous one.</p>}
       {mission ? (
         <Replay
           key={mission.id}
@@ -189,7 +210,12 @@ function Replay({
     const xs = pts.map((p) => p[0]);
     const ys = pts.map((p) => p[1]);
     const f = (v: number, up: boolean) => (up ? Math.ceil(v / 10) * 10 + 10 : Math.floor(v / 10) * 10 - 10);
-    return { x0: f(Math.min(...xs), false), x1: f(Math.max(...xs), true), y0: f(Math.min(...ys), false), y1: f(Math.max(...ys), true) };
+    return {
+      x0: f(Math.min(...xs), false),
+      x1: f(Math.max(...xs), true),
+      y0: f(Math.min(...ys), false),
+      y1: f(Math.max(...ys), true),
+    };
   }, [pts]);
 
   const bounds = useCallback(
@@ -248,7 +274,13 @@ function Replay({
         const b = proj([extent.x1, y, 0], k);
         g.push(`M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}`);
       }
-      return { path: d(pts), shadow: d(pts.map((p) => [p[0], p[1], 0] as V3)), des: d(des), grid: g.join(''), vb: bounds(k) };
+      return {
+        path: d(pts),
+        shadow: d(pts.map((p) => [p[0], p[1], 0] as V3)),
+        des: d(des),
+        grid: g.join(''),
+        vb: bounds(k),
+      };
     },
     [pts, des, bounds, extent],
   );
@@ -446,7 +478,12 @@ function Replay({
       if (last && last.mode === m) last.x1 = next;
       else bands.push({ x0: x(s[0]), x1: next, mode: m });
     });
-    return { d, zmax, bands, ticks: decisionsAt.map((dd) => ({ x: x(dd.t), kind: dd.kind })) };
+    return {
+      d,
+      zmax,
+      bands,
+      ticks: decisionsAt.map((dd) => ({ x: x(dd.t), kind: dd.kind })),
+    };
   }, [S, pts, t0, t1, mission.modes, decisionsAt]);
 
   const m = mission.metrics;
@@ -472,10 +509,25 @@ function Replay({
             <path ref={shadowRef} fill="none" stroke="rgb(233 230 220 / 0.22)" strokeDasharray="1 1.5" style={sw(0.8)} />
             <path ref={desRef} fill="none" stroke="#8fa596" strokeOpacity={0.6} strokeDasharray="2 2" style={sw(0.9)} />
             <path ref={pathRef} fill="none" stroke="rgb(233 230 220 / 0.25)" strokeLinejoin="round" style={sw(1.1)} />
-            <path ref={progRef} fill="none" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1} stroke="#e0885e" strokeLinejoin="round" strokeLinecap="round" style={sw(2)} />
+            <path
+              ref={progRef}
+              fill="none"
+              pathLength={1}
+              strokeDasharray="1 1"
+              strokeDashoffset={1}
+              stroke="#e0885e"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              style={sw(2)}
+            />
             <g ref={eventDotsRef}>
               {decisionsAt.map((d, i) => (
-                <circle key={i} style={{ ...r(3.2), ...sw(1) }} fill={d.kind === 'RECOVERY' || d.kind === 'HEALTH' ? '#e0885e' : '#161b1a'} stroke="#e9e6dc">
+                <circle
+                  key={i}
+                  style={{ ...r(3.2), ...sw(1) }}
+                  fill={d.kind === 'RECOVERY' || d.kind === 'HEALTH' ? '#e0885e' : '#161b1a'}
+                  stroke="#e9e6dc"
+                >
                   <title>{`T+${(d.t - t0).toFixed(1)} s · ${d.kind}: ${d.summary}`}</title>
                 </circle>
               ))}
@@ -489,14 +541,20 @@ function Replay({
           </svg>
           <div className="absolute left-4 top-3 t-data text-plate-ink pointer-events-none" aria-hidden>
             <span data-out="t">T+000.0 s</span>
-            <span className="ml-3 px-1.5 py-0.5 rounded-[1px] transition-colors duration-200" style={{ background: tone(mode), color: '#161b1a' }}>
+            <span
+              className="ml-3 px-1.5 py-0.5 rounded-[1px] transition-colors duration-200"
+              style={{ background: tone(mode), color: DARK_TONES.has(tone(mode)) ? '#e9e6dc' : '#161b1a' }}
+            >
               {mode}
             </span>
           </div>
           <div className="absolute right-4 top-3 t-data text-[11.5px] text-plate-ink-2 pointer-events-none hidden sm:block" aria-hidden>
             {view === 'plan' ? 'plan · north up · 10 m grid' : 'oblique · 10 m grid'}
           </div>
-          <div className="absolute left-4 right-4 bottom-3 flex flex-wrap gap-x-4 gap-y-1 t-data text-[11.5px] text-plate-ink-2 pointer-events-none" aria-hidden>
+          <div
+            className="px-4 pb-3 pt-1 sm:p-0 sm:absolute sm:left-4 sm:right-4 sm:bottom-3 flex flex-wrap gap-x-4 gap-y-1 t-data text-[11.5px] text-plate-ink-2 pointer-events-none"
+            aria-hidden
+          >
             <span>
               <span className="inline-block w-4 h-[2px] align-middle bg-accent-light mr-1.5" />
               flown (simulator truth)
@@ -512,32 +570,44 @@ function Replay({
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 lg:grid-cols-1 content-start gap-x-6 gap-y-3 p-4 sm:p-5 t-data">
-          <Readout label="Position, local ENU" wide>
-            <span data-out="pos">—</span>
-          </Readout>
-          <Readout label="Altitude">
-            <span data-out="alt">—</span>
-          </Readout>
-          <Readout label="Ground speed (derived)">
-            <span data-out="vel">—</span>
-          </Readout>
-          <Readout label="Estimate error">
-            <span data-out="err">—</span>
-          </Readout>
-          <Readout label="Reported σ">
-            <span data-out="sig">—</span>
-          </Readout>
-          <Readout label="Nav confidence">
-            <span data-out="conf">—</span>
-          </Readout>
-          <Readout label="GNSS">
-            <span data-out="gnss">—</span>
-          </Readout>
-          <Readout label="Failed sensors" wide>
-            <span data-out="failed">—</span>
-          </Readout>
-        </dl>
+        <div className="p-4 sm:p-5 t-data grid grid-cols-2 lg:grid-cols-1 gap-x-6 content-start">
+          <div>
+            <p className="t-label !text-[11px] uppercase tracking-[0.08em] pb-1.5 mb-3 border-b border-plate-rule">Simulator truth</p>
+            <dl className="grid content-start gap-y-3">
+              <Readout label="Position, local ENU">
+                <span data-out="pos">—</span>
+              </Readout>
+              <Readout label="Altitude">
+                <span data-out="alt">—</span>
+              </Readout>
+              <Readout label="Ground speed (derived)">
+                <span data-out="vel">—</span>
+              </Readout>
+            </dl>
+          </div>
+          <div className="lg:mt-6">
+            <p className="t-label !text-[11px] uppercase tracking-[0.08em] pb-1.5 mb-3 border-b border-plate-rule">
+              What dronecore believed
+            </p>
+            <dl className="grid content-start gap-y-3">
+              <Readout label="Its error vs truth">
+                <span data-out="err">—</span>
+              </Readout>
+              <Readout label="Its reported σ">
+                <span data-out="sig">—</span>
+              </Readout>
+              <Readout label="Nav confidence">
+                <span data-out="conf">—</span>
+              </Readout>
+              <Readout label="GNSS">
+                <span data-out="gnss">—</span>
+              </Readout>
+              <Readout label="Sensors marked failed">
+                <span data-out="failed">—</span>
+              </Readout>
+            </dl>
+          </div>
+        </div>
       </div>
 
       <div className="px-4 sm:px-5 pt-4 border-t border-plate-rule">
@@ -626,18 +696,30 @@ function Replay({
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 border-t border-plate-rule">
-        <Outcome label="Outcome" value={fmtOutcome(m.outcome)} note={m.recovery ? `recovery: ${m.recovery.replaceAll('_', ' ').toLowerCase()}` : 'no recovery needed'} />
+        <Outcome
+          label="Outcome"
+          value={fmtOutcome(m.outcome)}
+          note={m.recovery ? `recovery: ${m.recovery.replaceAll('_', ' ').toLowerCase()}` : 'no recovery needed'}
+        />
         <Outcome
           label={fault ? 'Fault to decision' : 'Collisions'}
           value={fault ? `${fault.response_s.toFixed(2)} s` : String(m.collisions)}
-          note={fault ? `${fault.fault} failed at T+${(fault.injected_t - t0).toFixed(0)} s → ${fault.action}` : `${m.replans} replans, ${m.decisions} decisions`}
+          note={
+            fault
+              ? `${fault.fault} failed at T+${(fault.injected_t - t0).toFixed(0)} s → ${fault.action}`
+              : `${m.replans} replans, ${m.decisions} decisions`
+          }
         />
         <Outcome
           label="Landing error"
           value={m.landing_error_m != null ? `${m.landing_error_m.toFixed(2)} m` : '—'}
           note={mission.landing ? `pad ${mission.landing.site}, limit ${mission.landing.limit_m} m` : 'did not land'}
         />
-        <Outcome label="Estimate error, RMS" value={m.est_err_rms_m != null ? `${m.est_err_rms_m.toFixed(3)} m` : '—'} note={`nav tick p99 ${m.nav_tick_ms_p99} ms (laptop)`} />
+        <Outcome
+          label="Estimate error, RMS"
+          value={m.est_err_rms_m != null ? `${m.est_err_rms_m.toFixed(3)} m` : '—'}
+          note={`nav tick p99 ${m.nav_tick_ms_p99} ms (laptop)`}
+        />
       </div>
 
       <details className="border-t border-plate-rule px-4 sm:px-5 py-3 t-small text-plate-ink-2">
@@ -665,9 +747,9 @@ function Replay({
   );
 }
 
-function Readout({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) {
+function Readout({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className={wide ? 'col-span-2 lg:col-span-1' : ''}>
+    <div>
       <dt className="t-label !text-[12px] mb-0.5">{label}</dt>
       <dd className="text-plate-ink">{children}</dd>
     </div>
@@ -678,7 +760,7 @@ function Outcome({ label, value, note }: { label: string; value: string; note: s
   return (
     <div className="px-4 sm:px-5 py-4 border-plate-rule [&:nth-child(n+3)]:border-t lg:[&:nth-child(n+3)]:border-t-0 [&:nth-child(even)]:border-l lg:[&:nth-child(n+2)]:border-l">
       <p className="t-label !text-[12px]">{label}</p>
-      <p className="font-serif text-xl sm:text-2xl tracking-tight mt-1 leading-tight">{value}</p>
+      <p className="font-display text-xl sm:text-2xl tracking-tight mt-1 leading-tight">{value}</p>
       <p className="t-data text-[11.5px] text-plate-ink-2 mt-1">{note}</p>
     </div>
   );

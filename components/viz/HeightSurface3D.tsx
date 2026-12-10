@@ -82,6 +82,7 @@ export default function HeightSurface3D({ id, heights }: { id: string; heights: 
       tex.dispose();
       (mesh.material as THREE.Material).dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       el.removeChild(renderer.domElement);
     };
   }, [id, heights]);

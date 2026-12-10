@@ -5,12 +5,12 @@
    Paper surfaces are editorial; graphite "plates" carry recorded data.
    ------------------------------------------------------------------ */
 @theme inline {
-  --color-paper: #f1efe7;
-  --color-paper-deep: #e8e5da;
+  --color-paper: #f2f1ed;
+  --color-paper-deep: #e7e6e0;
   --color-ink: #1c2220;
   --color-ink-2: #555e58; /* secondary text, 6.1:1 on paper */
-  --color-rule: #bfc1b7;
-  --color-rule-soft: #d6d6cc;
+  --color-rule: #c2c3bc;
+  --color-rule-soft: #d9d9d2;
   --color-accent: #a84128; /* burnt orange, 5.6:1 on paper */
   --color-accent-light: #e0885e; /* accent on plates */
   --color-sage: #637b69;
@@ -21,8 +21,8 @@
   --color-plate-ink: #e9e6dc;
   --color-plate-ink-2: #a3aaa3; /* 7.4:1 on plate */
 
-  --font-serif: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-plex-sans), "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -48,7 +48,6 @@
     background-color: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
     overflow-x: clip;
   }
   ::selection {
@@ -89,36 +88,36 @@
 }
 
 /* ---------------------------------------------------------------- type */
+/* Headings: Plex Sans at a narrowed width. Tight, engineered, not decorative. */
 .t-display {
-  font-family: var(--font-serif);
-  font-weight: 360;
-  font-variation-settings: "opsz" 144;
-  letter-spacing: -0.035em;
-  line-height: 0.9;
+  font-family: var(--font-display);
+  font-weight: 560;
+  font-variation-settings: "wdth" 85;
+  letter-spacing: -0.03em;
+  line-height: 0.92;
 }
 .t-h1 {
-  font-family: var(--font-serif);
-  font-weight: 380;
-  font-variation-settings: "opsz" 96;
+  font-family: var(--font-display);
+  font-weight: 560;
+  font-variation-settings: "wdth" 85;
   letter-spacing: -0.028em;
-  line-height: 0.98;
-  font-size: clamp(2.6rem, 6.2vw, 5.4rem);
+  line-height: 0.96;
+  font-size: clamp(2.6rem, 6vw, 5.2rem);
 }
 .t-h2 {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-variation-settings: "opsz" 60;
+  font-family: var(--font-display);
+  font-weight: 540;
+  font-variation-settings: "wdth" 88;
   letter-spacing: -0.02em;
-  line-height: 1.06;
-  font-size: clamp(1.9rem, 3.6vw, 3.1rem);
+  line-height: 1.04;
+  font-size: clamp(1.85rem, 3.4vw, 2.9rem);
 }
 .t-h3 {
-  font-family: var(--font-serif);
-  font-weight: 440;
-  font-variation-settings: "opsz" 30;
+  font-family: var(--font-display);
+  font-weight: 560;
   letter-spacing: -0.012em;
-  line-height: 1.18;
-  font-size: clamp(1.3rem, 1.9vw, 1.6rem);
+  line-height: 1.22;
+  font-size: clamp(1.15rem, 1.6vw, 1.35rem);
 }
 .t-lede {
   font-size: clamp(1.125rem, 1.5vw, 1.3rem);
@@ -170,22 +169,6 @@
   background-image: linear-gradient(to right, rgb(233 230 220 / 0.045) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(233 230 220 / 0.045) 1px, transparent 1px);
   background-size: 48px 48px;
-}
-
-/* paper grain, very faint; only on paper */
-.grain {
-  position: relative;
-  isolation: isolate;
-}
-.grain::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.5;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.11  0 0 0 0 0.13  0 0 0 0 0.12  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 /* ---------------------------------------------------------------- links and controls */
@@ -362,100 +345,200 @@ a:hover .arrow-up {
 }
 
 /* ---------------------------------------------------------------- motion: reveals
-   Content is visible by default. Only when the inline head script has set
-   html.js does anything start hidden, and a failsafe shows it after 3 s
-   in case the observer never runs. */
-.js [data-reveal]:not([data-in]) {
-  animation: reveal-failsafe 0s linear 3s forwards;
-}
-.js [data-reveal="rise"]:not([data-in]) {
-  opacity: 0;
-  transform: translateY(18px);
-}
-.js [data-reveal="fade"]:not([data-in]) {
-  opacity: 0;
-}
-.js [data-reveal="wipe"]:not([data-in]) {
-  clip-path: inset(0 0 100% 0);
-}
-.js [data-reveal="rule"]:not([data-in]) {
-  transform: scaleX(0);
+   Content is visible by default. RevealObserver adds html.reveal-ready once it is watching; only then can
+   anything start hidden, so a failed script never hides content, and nothing un-hides on a timer before the
+   reader gets there (the old 3 s failsafe did exactly that: every reveal below the fold had finished unseen).
+   Each reveal is one composition, revealed once, in the order its subject happens. */
+.reveal-arming [data-reveal],
+.reveal-arming [data-reveal] * {
+  transition: none !important;
 }
 [data-reveal] {
   transition: opacity var(--dur-reveal) var(--ease-out), transform var(--dur-reveal) var(--ease-out),
     clip-path var(--dur-cine) var(--ease-out);
   transition-delay: var(--d, 0ms);
 }
+.reveal-ready [data-reveal="wipe"]:not([data-in]) {
+  clip-path: inset(0 0 100% 0);
+}
+
+/* Section rule: draws left to right. */
+.reveal-ready [data-reveal="rule"]:not([data-in]) {
+  transform: scaleX(0);
+}
 [data-reveal="rule"] {
   transform-origin: left;
   transition-duration: var(--dur-cine);
 }
-@keyframes reveal-failsafe {
-  to {
-    opacity: 1;
-    transform: none;
-    clip-path: none;
+
+/* dronecore pipeline: the signal reaches each stage in turn (140 ms apart). */
+.flow-tick {
+  transform-origin: left;
+  transition: transform 520ms var(--ease-in-out), background-color 520ms;
+  transition-delay: calc(var(--i) * 140ms);
+}
+.flow-dot {
+  transition: transform 300ms var(--ease-out), opacity 200ms;
+  transition-delay: calc(var(--i) * 140ms);
+}
+.flow li > p:first-of-type {
+  transition: color 400ms;
+  transition-delay: calc(var(--i) * 140ms + 120ms);
+}
+[data-in] .flow-tick {
+  background-color: var(--flow-on, var(--color-plate-ink-2));
+}
+.reveal-ready [data-reveal="flow"]:not([data-in]) .flow-tick {
+  transform: scaleX(0);
+}
+.reveal-ready [data-reveal="flow"]:not([data-in]) .flow-dot {
+  transform: scale(0);
+  opacity: 0;
+}
+.reveal-ready [data-reveal="flow"]:not([data-in]) li > p:first-of-type {
+  color: var(--flow-dim, var(--color-plate-ink-2));
+}
+
+/* CadastraAI: layers appear in the order the workbench builds them (roofs, land cover, parcels). */
+.layer {
+  transition: clip-path 900ms var(--ease-out);
+  transition-delay: calc(var(--i) * 280ms);
+}
+.layer-label {
+  transition: opacity 360ms var(--ease-out);
+  transition-delay: calc(var(--i) * 280ms + 560ms);
+}
+.reveal-ready [data-reveal="layers"]:not([data-in]) .layer {
+  clip-path: inset(0 100% 0 0);
+}
+.reveal-ready [data-reveal="layers"]:not([data-in]) .layer-label {
+  opacity: 0;
+}
+.layers img {
+  transition: transform 700ms var(--ease-out);
+}
+@media (hover: hover) {
+  .layers:hover img {
+    transform: scale(1.025);
   }
 }
 
-/* masked line reveal for display type; CSS only, plays with first paint */
-.mask-line {
-  display: block;
-  overflow: hidden;
-  padding-bottom: 0.06em;
-  margin-bottom: -0.06em;
+/* Depth Wizard: the height map sweeps in from the right once; on hover it opens further. */
+.dw-pred {
+  clip-path: inset(0 0 0 50%);
+  transition: clip-path 1000ms var(--ease-out) 150ms;
 }
-.mask-line > span {
-  display: block;
-  animation: line-up 1000ms var(--ease-out) both;
-  animation-delay: var(--d, 0ms);
+.dw-split {
+  left: 50%;
+  transition: left 1000ms var(--ease-out) 150ms;
 }
-@keyframes line-up {
-  from {
-    transform: translateY(105%);
+.reveal-ready [data-reveal="sweep"]:not([data-in]) .dw-pred {
+  clip-path: inset(0 0 0 100%);
+}
+.reveal-ready [data-reveal="sweep"]:not([data-in]) .dw-split {
+  left: 100%;
+}
+@media (hover: hover) {
+  [data-reveal="sweep"][data-in]:hover .dw-pred {
+    clip-path: inset(0 0 0 35%);
+    transition-delay: 0ms;
   }
-  to {
-    transform: none;
-  }
-}
-.enter {
-  animation: enter 760ms var(--ease-out) both;
-  animation-delay: var(--d, 0ms);
-}
-@keyframes enter {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+  [data-reveal="sweep"][data-in]:hover .dw-split {
+    left: 35%;
+    transition-delay: 0ms;
   }
 }
 
-/* the largest hero text (the LCP element) moves but never starts invisible, so it paints on the first frame */
-.enter-lcp {
-  animation: enter-lcp 760ms var(--ease-out) both;
-}
-@keyframes enter-lcp {
-  from {
-    transform: translateY(12px);
-  }
-  to {
-    transform: none;
-  }
-}
-
-/* draws a recorded path once; pathLength must be 1 */
+/* ---------------------------------------------------------------- motion: data drawing */
 .draw-path {
   stroke-dasharray: 1 1;
   stroke-dashoffset: 1;
   animation: draw 2600ms var(--ease-in-out) forwards;
   animation-delay: var(--d, 300ms);
 }
+/* Charts that draw wait until they are on screen: wrap them in data-reveal="draw". */
+.reveal-ready [data-reveal="draw"]:not([data-in]) .draw-path {
+  animation-play-state: paused;
+}
 @keyframes draw {
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- motion: hero choreography
+   One sequence, about 3.1 s, nothing loops. 0 ms the name rises out of its mask; 80 ms the role line;
+   300 ms the time axis draws; 420 ms the commanded path appears; 520 ms the flown path draws in
+   recorded time (linear), and each annotation lands when the line reaches it. The lede, buttons and
+   nav are never hidden. */
+.hero-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.hero-rise {
+  display: inline-block;
+  animation: hero-rise 860ms var(--ease-out) both;
+}
+@keyframes hero-rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+.hero-fade {
+  animation: hero-fade 560ms var(--ease-out) var(--d, 0ms) both;
+}
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.hero-axis {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: scale-x-in 760ms var(--ease-out) 300ms both;
+}
+@keyframes scale-x-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+.hero-cmd {
+  animation: fade-in 700ms var(--ease-out) 420ms both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.hero-flown {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: draw var(--dur, 2600ms) linear var(--d, 520ms) forwards;
+}
+.hero-mark {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: scale-y-in 420ms var(--ease-out) var(--d, 0ms) both;
+}
+@keyframes scale-y-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+.hero-note {
+  animation: note-in 460ms var(--ease-out) var(--d, 0ms) both;
+}
+.hero-note > span {
+  transform-origin: top;
+  animation: scale-y-in 420ms var(--ease-out) var(--d, 0ms) both;
+}
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
   }
 }
 
@@ -491,11 +574,6 @@ a:hover .arrow-up {
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
-  .js [data-reveal]:not([data-in]) {
-    opacity: 1;
-    transform: none;
-    clip-path: none;
-  }
   .flow-edge {
     animation: none;
     stroke-dasharray: none;
@@ -507,8 +585,19 @@ a:hover .arrow-up {
   }
 }
 
+/* The integrity chart in the GNSS case-study header is narrower than on the home page; keep its labels readable. */
+.chart-lg .chart-t {
+  font-size: 15px;
+}
+
 /* Chart labels are SVG text and shrink with their viewBox; enlarge them on phones. */
 @media (max-width: 639px) {
   .chart-t { font-size: 14px; }
-  .spark .chart-t { font-size: 18px; }
+  .spark .chart-t { font-size: 22px; }
+}
+
+/* Display numerals and names set in the heading face. */
+.font-display {
+  font-weight: 540;
+  font-variation-settings: "wdth" 88;
 }

@@ -11,12 +11,12 @@ const OPEN: { area: string; today: string; next: string }[] = [
   },
   {
     area: 'Cold start over hills',
-    today: 'Missed in 0 of 10 runs: the range update uses the terrain slope at a wrong position.',
+    today: 'Passed 0 of 10 simulated trials: the range update uses the terrain slope at a position that is still wrong.',
     next: 'Honest range noise, no sideways correction before the first map fix, then a grid filter.',
   },
   {
     area: 'Water in wind',
-    today: 'Missed in 0 of 10 runs: flow is fused over partly water, and drag error is treated as random noise.',
+    today: 'Passed 0 of 10 simulated trials: flow is fused over partly water, and drag error is treated as random noise.',
     next: 'Mask water; model the drag error as a slowly varying state.',
   },
   {
@@ -43,8 +43,6 @@ export default function Building() {
               <li
                 key={o.area}
                 className="col-span-12 grid-12 gap-y-2 py-6 border-t border-rule-soft last:border-b"
-                data-reveal="rise"
-                style={{ ['--d' as string]: `${i * 60}ms` }}
               >
                 <span className="col-span-2 md:col-span-1 t-data text-ink-2 pt-1">{String(i + 1).padStart(2, '0')}</span>
                 <h3 className="col-span-10 md:col-span-3 t-h3">{o.area}</h3>
@@ -65,14 +63,10 @@ export default function Building() {
 
       <section id="notes" aria-labelledby="notes-title" className="scroll-mt-20">
         <div className="wrap py-[clamp(4.5rem,9vw,7rem)]">
-          <SectionTitle
-            id="notes-title"
-            title="Notes"
-            standfirst="Short write-ups of things that went wrong or did not work as planned, each retold from a dated dronecore record."
-          />
+          <SectionTitle id="notes-title" title="Notes" standfirst="What went wrong or fell short, retold from dated dronecore records." />
           <ul className="grid-12 gap-y-10 md:gap-x-10">
-            {NOTES.map((n, i) => (
-              <li key={n.slug} className="col-span-12 md:col-span-6" data-reveal="rise" style={{ ['--d' as string]: `${(i % 2) * 80}ms` }}>
+            {NOTES.map((n) => (
+              <li key={n.slug} className="col-span-12 md:col-span-6">
                 <Link href={`/notes/${n.slug}`} className="group block border-t border-ink/70 pt-4">
                   <p className="t-small text-ink-2 flex gap-3">
                     <span className={n.status === 'miss' ? 'text-accent' : n.status === 'in progress' ? 'text-sage-ink' : ''}>
@@ -80,11 +74,10 @@ export default function Building() {
                     </span>
                     {n.date && <time className="t-data text-[12px]">{n.date}</time>}
                   </p>
-                  <h3 className="t-h3 mt-2 group-hover:text-accent transition-colors duration-200">{n.title}</h3>
+                  <h3 className="t-h3 mt-2 group-hover:text-accent transition-colors duration-200">
+                    {n.title} <span className="arrow text-accent" aria-hidden>→</span>
+                  </h3>
                   <p className="t-body text-ink-2 mt-2">{n.dek}</p>
-                  <span className="mt-3 inline-flex items-center gap-2 t-small link">
-                    Read <span className="arrow" aria-hidden>→</span>
-                  </span>
                 </Link>
               </li>
             ))}

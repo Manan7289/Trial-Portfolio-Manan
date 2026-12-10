@@ -82,7 +82,7 @@ export default function HeightExplorer({ tiles }: { tiles: Tile[] }) {
   const pick = (v: Layer, set: (l: Layer) => void, name: string) => (
     <label className="t-small flex items-center gap-2">
       <span className="text-ink-2 w-10">{name}</span>
-      <select value={v} onChange={(e) => set(e.target.value as Layer)} className="bg-paper border border-rule rounded-[2px] px-2 py-1 t-small">
+      <select name={`height-layer-${name.toLowerCase()}`} value={v} onChange={(e) => set(e.target.value as Layer)} className="bg-paper border border-rule rounded-[2px] px-2 py-1 t-small">
         {(Object.keys(LAYERS) as Layer[]).map((k) => (
           <option key={k} value={k}>
             {LAYERS[k]}

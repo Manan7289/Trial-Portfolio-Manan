@@ -16,7 +16,7 @@ Robotics and autonomy software portfolio. Read these before changing anything:
 - `docs/DESIGN_SYSTEM.md`: tokens, type, layout, components.
 - `docs/ANIMATION_SPEC.md`: motion tokens and rules (never start the LCP element at opacity 0).
 - `docs/PORTFOLIO_V2_SPEC.md`: routes, data pipeline, checks.
-- `docs/REVIEW_LOG.md`, `docs/TASKS.md`, `docs/ASSET_REQUIREMENTS.md`.
+- `docs/REVIEW_LOG.md`, `docs/TASKS.md`, `docs/ASSET_REQUIREMENTS.md`, `docs/HANDOVER.md` (start here for a review).
 
 Rules:
 

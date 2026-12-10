@@ -26,7 +26,7 @@ export default async function NotePage({ params }: { params: Promise<{ slug: str
   const next = NOTES[(i + 1) % NOTES.length];
   return (
     <article className="wrap pt-[clamp(2rem,6vh,4rem)] pb-[clamp(4rem,9vw,7rem)]">
-      <nav aria-label="Breadcrumb" className="t-small text-ink-2 enter">
+      <nav aria-label="Breadcrumb" className="t-small text-ink-2">
         <Link href="/" className="link-quiet hover:text-ink">
           Home
         </Link>
@@ -41,16 +41,14 @@ export default async function NotePage({ params }: { params: Promise<{ slug: str
       </nav>
       <div className="grid-12 gap-y-10 mt-10">
         <header className="col-span-12 lg:col-span-8">
-          <p className="t-small enter">
+          <p className="t-small">
             <span className={n.status === 'miss' ? 'text-accent' : n.status === 'in progress' ? 'text-sage-ink' : 'text-ink-2'}>{LABEL[n.status]}</span>
             {n.date && <time className="t-data text-[12px] text-ink-2 ml-3">{n.date}</time>}
           </p>
           <h1 className="t-h1 mt-4">
-            <span className="mask-line">
-              <span>{n.title}</span>
-            </span>
+            {n.title}
           </h1>
-          <p className="t-lede mt-6 text-ink-2 enter-lcp">
+          <p className="t-lede mt-6 text-ink-2">
             {n.dek}
           </p>
         </header>
@@ -75,7 +73,7 @@ export default async function NotePage({ params }: { params: Promise<{ slug: str
               {n.numbers.map((x) => (
                 <div key={x.label} className="border-b border-rule-soft py-3">
                   <dt className="t-small text-ink-2">{x.label}</dt>
-                  <dd className="font-serif text-[1.6rem] leading-tight mt-1 num">{x.value}</dd>
+                  <dd className="font-display text-[1.6rem] leading-tight mt-1 num">{x.value}</dd>
                 </div>
               ))}
             </dl>

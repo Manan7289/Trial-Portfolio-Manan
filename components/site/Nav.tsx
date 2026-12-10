@@ -84,7 +84,7 @@ export default function Nav() {
         <nav aria-label="Primary" className="wrap flex h-16 items-center justify-between gap-6">
           <Link href="/" className="group flex items-baseline gap-3">
             <Monogram />
-            <span className="sr-only sm:not-sr-only font-serif text-[1.15rem] tracking-[-0.01em]">Manan Garg</span>
+            <span className="sr-only sm:not-sr-only font-display text-[1.15rem] tracking-[-0.01em]">Manan Garg</span>
           </Link>
 
           <ul className="hidden md:flex items-center gap-1">
@@ -148,7 +148,7 @@ export default function Nav() {
                   transition={{ duration: DUR.ui, ease: EASE_OUT, delay: 0.03 * i }}
                 >
                   <Link href={l.href} onClick={() => setOpen(false)} className="flex items-baseline justify-between py-3 border-b border-rule-soft">
-                    <span className="font-serif text-3xl tracking-tight">{l.label}</span>
+                    <span className="font-display text-3xl tracking-tight">{l.label}</span>
                     <span className="arrow text-ink-2" aria-hidden>→</span>
                   </Link>
                 </motion.li>
@@ -169,7 +169,7 @@ export default function Nav() {
 /** Typographic monogram: M and G on one baseline, cut by a hairline like a flight path. */
 export function Monogram({ className = '' }: { className?: string }) {
   return (
-    <span aria-hidden className={`relative inline-flex items-baseline font-serif text-[1.35rem] leading-none tracking-[-0.06em] ${className}`}>
+    <span aria-hidden className={`relative inline-flex items-baseline font-display text-[1.35rem] leading-none tracking-[-0.06em] ${className}`}>
       <span>M</span>
       <span className="text-accent">G</span>
       <span className="absolute left-[-2px] right-[-3px] top-[58%] h-px bg-ink/70 origin-left transition-transform duration-300 group-hover:scale-x-110" />

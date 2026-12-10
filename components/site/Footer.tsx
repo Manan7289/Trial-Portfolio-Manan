@@ -7,10 +7,10 @@ export default function Footer() {
     <footer className="plate mt-auto">
       <div className="wrap py-14 grid-12 gap-y-10">
         <div className="col-span-12 md:col-span-5">
-          <p className="font-serif text-2xl tracking-tight">Manan Garg</p>
+          <p className="font-display text-2xl tracking-tight">Manan Garg</p>
           <p className="t-small text-plate-ink-2 mt-2 max-w-sm">
-            Robotics and autonomy software. Every result on this site is labelled with where it was shown: simulation, recorded data or
-            SITL. Nothing here has flown on a real aircraft yet.
+            Robotics and autonomous systems software. Every figure on this site traces back to a dated record in the project it
+            came from.
           </p>
         </div>
         <nav aria-label="Projects" className="col-span-6 md:col-span-3">
@@ -35,7 +35,7 @@ export default function Footer() {
           <ul className="space-y-2 t-small">
             <li>
               <a className="link-quiet link break-all" href={`mailto:${EMAIL}`}>
-                {EMAIL.toLowerCase()}
+                {EMAIL}
               </a>
             </li>
             <li>
@@ -56,7 +56,7 @@ export default function Footer() {
           </ul>
         </div>
         <p className="col-span-12 t-data text-plate-ink-2 border-t border-plate-rule pt-6">
-          © 2026 Manan Garg · Set in Fraunces, Inter and IBM Plex Mono
+          © 2026 Manan Garg · Set in IBM Plex Sans and Plex Mono
         </p>
       </div>
     </footer>

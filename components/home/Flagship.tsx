@@ -1,62 +1,92 @@
 import Link from 'next/link';
 import MissionViewer from '@/components/viz/MissionViewer';
 import { DRONECORE } from '@/data/facts';
+import seed from '@/public/data/dronecore/mission-demo-1-complete-flight-ardupilot.json';
 
-const STATS = [
-  { value: DRONECORE.sitlDemos.value, label: 'SITL demonstration runs passed', note: '8 scenarios, ArduCopter and PX4, 3 runs each' },
-  { value: DRONECORE.safetyCases.value, label: 'safety cases passed in SITL', note: 'link cut, process kill, freeze, hang, glitch' },
-  { value: DRONECORE.tests.display, label: 'automated tests', note: `${DRONECORE.tests.passed.toLocaleString('en')} passing, ${DRONECORE.tests.measured}` },
-  { value: '0', label: 'flights on a real aircraft', note: 'no HITL, bench or flight results yet' },
+/*
+ * dronecore on the home page: what it does first, in plain words, then who built it, then the recorded missions.
+ * The six stages are the ones in components/viz/ArchitectureDiagram.tsx, which were checked against src/dronecore/.
+ */
+const STAGES = [
+  { k: 'Sense', v: 'Reads the autopilot, GNSS, IMU, cameras and rangefinder over MAVLink.' },
+  { k: 'Navigate', v: 'Estimates position and how far that estimate can be trusted.' },
+  { k: 'Judge', v: 'Turns sensor, motor, battery and wind health into named hazards.' },
+  { k: 'Decide', v: 'Continue, hold, divert, return or land, with a written reason.' },
+  { k: 'Plan', v: 'Routes around terrain and obstacles within the airframe’s limits.' },
+  { k: 'Command', v: 'Streams setpoints to unmodified ArduPilot or PX4 firmware.' },
+];
+
+const LEDGER = [
+  { k: 'SITL demonstration runs passed', v: DRONECORE.sitlDemos.value },
+  { k: 'safety cases passed in SITL', v: DRONECORE.safetyCases.value },
+  { k: 'automated tests passing', v: DRONECORE.tests.display },
 ];
 
 export default function Flagship() {
   return (
     <section id="work" aria-labelledby="flagship-title" className="plate">
-      <div className="wrap pt-[clamp(4.5rem,10vw,8rem)] pb-[clamp(4rem,8vw,6rem)]">
-        <div className="grid-12 gap-y-8 items-end">
-          <div className="col-span-12 lg:col-span-7">
-            <p className="t-label mb-5" data-reveal="rise">
-              Flagship project · Jun 2026 – present
-            </p>
-            <h2 id="flagship-title" className="t-h1" data-reveal="rise" style={{ ['--d' as string]: '60ms' }}>
+      <div className="wrap pt-[clamp(4rem,9vw,7rem)] pb-[clamp(4rem,8vw,6rem)]">
+        <div className="grid-12 gap-y-6">
+          <div className="col-span-12 lg:col-span-5">
+            <p className="text-[0.9375rem] text-plate-ink-2">Flagship · personal project · since June 2026</p>
+            <h2 id="flagship-title" className="t-display mt-3 text-[clamp(3.2rem,7.5vw,6.5rem)]">
               dronecore
             </h2>
-            <p className="t-lede mt-6 max-w-[40rem] text-plate-ink" data-reveal="rise" style={{ ['--d' as string]: '120ms' }}>
-              Onboard autonomy for multirotors. It estimates where the aircraft is and how far to trust that, watches sensors, motors,
-              battery and wind, and chooses between continuing, returning, diverting or landing, with a written record of why.
-            </p>
           </div>
-          <div className="col-span-12 lg:col-span-4 lg:col-start-9 t-body text-plate-ink-2" data-reveal="rise" style={{ ['--d' as string]: '180ms' }}>
-            <p>
-              The same navigator flies a 400 Hz 6-DOF simulation and, over MAVLink, real ArduCopter and PX4 firmware in
-              software-in-the-loop. Every result is a signed record tagged with the tier it was reached at.
+          <div className="col-span-12 lg:col-span-6 lg:col-start-7 lg:pt-12">
+            <p className="t-lede text-plate-ink max-w-[36rem]">
+              Onboard autonomy for multirotors. It decides what the aircraft should do when its position, a sensor, the battery or the
+              weather can no longer be trusted, and it records why.
             </p>
-            <Link href="/work/dronecore" className="mt-5 inline-flex items-center gap-2 text-plate-ink link">
-              Read the case study <span className="arrow" aria-hidden>→</span>
-            </Link>
+            <p className="t-body text-plate-ink-2 mt-4 max-w-[36rem]">
+              I designed and wrote all of it: the navigator, the health checks, the decision supervisor, the planner, the MAVLink layer, the
+              simulation twin it is first tested in, and the test suite.
+            </p>
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 lg:grid-cols-4 mt-14 border-t border-plate-rule">
-          {STATS.map((s, i) => (
-            <div
-              key={s.label}
-              className="flex flex-col pt-5 pb-6 pr-4 border-plate-rule [&:nth-child(even)]:pl-4 lg:[&:not(:first-child)]:pl-5 [&:nth-child(even)]:border-l lg:[&:not(:first-child)]:border-l [&:nth-child(n+3)]:border-t lg:[&:nth-child(n+3)]:border-t-0"
-              data-reveal="rise"
-              style={{ ['--d' as string]: `${i * 70}ms` }}
-            >
-              <dt className="order-2 mt-3 text-[0.9375rem] text-plate-ink">{s.label}</dt>
-              <dd className="order-1 font-serif text-[clamp(2.2rem,4vw,3.4rem)] leading-none tracking-[-0.03em] num">{s.value}</dd>
-              <dd className="order-3 t-data text-[11.5px] text-plate-ink-2 mt-1">{s.note}</dd>
+        {/* The pipeline as one composition: a signal runs through the stages in order when it comes into view. */}
+        <ol
+          data-reveal="flow"
+          className="flow mt-[clamp(3rem,6vw,4.5rem)] grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-x-6 gap-y-8"
+          aria-label="What dronecore does, stage by stage"
+        >
+          {STAGES.map((s, i) => (
+            <li key={s.k} className="relative pt-5" style={{ ['--i' as string]: i }}>
+              <span aria-hidden className="flow-tick absolute left-0 top-0 h-px w-full bg-plate-rule" />
+              <span aria-hidden className="flow-dot absolute left-0 -top-[3px] size-[7px] rounded-full bg-accent-light" />
+              <p className="font-display text-[1.35rem] leading-none text-plate-ink">{s.k}</p>
+              <p className="t-small text-plate-ink-2 mt-2.5 pr-2">{s.v}</p>
+            </li>
+          ))}
+        </ol>
+
+        <dl className="mt-[clamp(3rem,6vw,4.5rem)] flex flex-wrap items-baseline gap-x-10 gap-y-3 border-y border-plate-rule py-4">
+          {LEDGER.map((s) => (
+            <div key={s.k} className="flex items-baseline gap-2.5">
+              <dt className="t-small text-plate-ink-2 order-2">{s.k}</dt>
+              <dd className="t-data text-[15px] text-plate-ink order-1">{s.v}</dd>
             </div>
           ))}
+          <div className="lg:ml-auto">
+            <dt className="sr-only">Case study</dt>
+            <dd>
+              <Link href="/work/dronecore" className="inline-flex items-center gap-2 text-plate-ink link">
+                Architecture, evidence and limits{' '}
+                <span className="arrow" aria-hidden>
+                  →
+                </span>
+              </Link>
+            </dd>
+          </div>
         </dl>
 
-        <figure className="mt-12" data-reveal="fade">
-          <MissionViewer initial="demo-1-complete-flight" />
+        <figure className="mt-10">
+          <MissionViewer initial="demo-1-complete-flight" seed={seed} />
           <figcaption className="mt-4 t-small text-plate-ink-2 max-w-[52rem]">
-            <span className="text-plate-ink">Fig. 2</span> Seven of the recorded SITL missions. The fault scenarios inject a failure mid-flight
-            and record what the supervisor decided and how long it took. Choose one, switch firmware, scrub the timeline.
+            Seven recorded missions, replayed from their records: dronecore commanding ArduCopter or PX4 firmware in software-in-the-loop.
+            Pick a scenario, then scrub; the readout on the right is what dronecore believed at that moment, next to the simulator&apos;s
+            truth.
           </figcaption>
         </figure>
       </div>

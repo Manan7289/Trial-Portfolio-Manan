@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import gnss from '@/public/data/dronecore/gnss.json';
 import CaseShell, { Chapter, Figure, Note, P } from '@/components/case/CaseShell';
 import GnssLegChart, { type LegTrial } from '@/components/viz/GnssLegChart';
+import IntegritySpark from '@/components/viz/IntegritySpark';
 import { EUROC } from '@/data/facts';
 import { scale } from '@/lib/charts';
 
@@ -149,19 +150,52 @@ export default function GnssPage() {
       dek="dronecore’s onboard navigator for when satellite positioning is jammed, spoofed or simply absent: a stereo-inertial error-state Kalman filter with an integrity guard, extended to long range with downward optical flow and map matching."
       facts={[
         { k: 'Role', v: 'Designed and built' },
-        { k: 'Evidence', v: 'Recorded data, simulation, SITL' },
-        { k: 'EuRoC trajectory error', v: <span className="t-data">0.05–0.15 m</span> },
-        { k: 'Flights', v: '0 on a real aircraft' },
+        { k: 'Evidence', v: 'Recorded data, simulation, SITL; not flown' },
+        { k: 'EuRoC trajectory error', v: <span className="num">0.05–0.15 m</span> },
+        { k: 'Conditions met', v: <span className="num">{met} of {conds.length}</span> },
       ]}
+      media={
+        <figure data-reveal="draw" className="chart-lg">
+          <IntegritySpark />
+          <figcaption className="mt-2 t-small text-ink-2">
+            Position error (orange) against the filter’s own 3σ (green), 1 km leg with GNSS off, ArduCopter SITL.
+          </figcaption>
+        </figure>
+      }
       summary={[
-        <>On three recorded EuRoC sequences, trajectory error is <span className="t-data">{EUROC[2].ate_rmse_m.toFixed(3)}–{EUROC[1].ate_rmse_m.toFixed(3)} m</span> RMS, with the front end at 15–17 ms a frame.</>,
-        <>In simulation it met <span className="t-data">{met} of {conds.length}</span> GNSS-denied conditions. Cold start over hills and water in wind missed in every run.</>,
-        <>A simulator flaw made long range look better than it was. After the fix, drift over 5.3 km without map fixes fell from <span className="t-data">1.38–1.55 %</span> to <span className="t-data">0.92–1.18 %</span>.</>,
+        <>On three recorded EuRoC sequences, trajectory error is <span className="num font-medium">{EUROC[2].ate_rmse_m.toFixed(3)}–{EUROC[1].ate_rmse_m.toFixed(3)} m</span> RMS, with the front end at 15–17 ms a frame.</>,
+        <>In simulation it met <span className="num font-medium">{met} of {conds.length}</span> GNSS-denied conditions. Cold start over hills and water in wind passed none of their ten trials.</>,
+        <>A simulator flaw made long range look better than it was. After the fix, drift over 5.3 km without map fixes fell from <span className="num font-medium">1.38–1.55 %</span> to <span className="num font-medium">0.92–1.18 %</span>.</>,
         <>On ArduCopter SITL, a 1 km leg met its three limits in 2 of 2 trials. The evidence matrix still counts 0/2, because the script fails any LAND request over home.</>,
       ]}
       chapters={CHAPTERS}
     >
       <Chapter id="approach" n={1} title="Approach">
+        <P>
+          Satellite positioning can be jammed, spoofed, or simply out of reach. Without it a drone has to work out where it is from its
+          own sensors, and every such estimate drifts. The hard part is knowing how far it has drifted, and acting on that before it
+          matters.
+        </P>
+        <ol
+          data-reveal="flow"
+          className="flow my-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-7"
+          style={{ ['--flow-on' as string]: 'var(--color-ink)', ['--flow-dim' as string]: 'var(--color-ink-2)' }}
+          aria-label="How the navigator works, in four steps"
+        >
+          {[
+            { k: 'Measure', v: 'The IMU always; a stereo pair near the ground; a downward camera, map fixes and a rangefinder at height.' },
+            { k: 'Estimate', v: 'An error-state Kalman filter carries position, velocity and attitude, and its own uncertainty.' },
+            { k: 'Grade', v: 'An integrity guard rates the estimate NOMINAL, DEGRADED or LOST.' },
+            { k: 'Act', v: 'The mission layer acts on that grade: carry on, or ask to land once the uncertainty passes its margin.' },
+          ].map((st, i) => (
+            <li key={st.k} className="relative pt-5" style={{ ['--i' as string]: i }}>
+              <span aria-hidden className="flow-tick absolute left-0 top-0 h-px w-full bg-rule" />
+              <span aria-hidden className="flow-dot absolute left-0 -top-[3px] size-[7px] rounded-full bg-accent" />
+              <p className="font-display text-[1.3rem] leading-none">{st.k}</p>
+              <p className="t-small text-ink-2 mt-2.5">{st.v}</p>
+            </li>
+          ))}
+        </ol>
         <P>
           The filter is an error-state Kalman filter: it propagates position, velocity and attitude from the IMU and corrects them with
           whatever the cameras can measure. Close to the ground, a stereo pair tracks features. At height, a downward camera measures how
@@ -218,7 +252,7 @@ export default function GnssPage() {
           Each condition was flown ten times in dronecore’s twin with GNSS denied, each against an acceptance written before the code.
           A condition counts only if all ten pass.
         </P>
-        <Figure n="3.1" caption={`Runs passed out of ten per condition, misses first. ${met} of ${conds.length} met.`} source={`dronecore results/g7/a72_*.json, commit ${conds[0].provenance.commit}; tier: simulation`}>
+        <Figure n="3.1" caption={`Seeded trials passed, out of ten, per condition; misses first. A condition counts as met only when all ten pass: ${met} of ${conds.length} are.`} source={`dronecore results/g7/a72_*.json, commit ${conds[0].provenance.commit}; tier: simulation`}>
           <ConditionsMatrix />
         </Figure>
         <P>
@@ -260,7 +294,7 @@ export default function GnssPage() {
           {[
             'Nothing here has run on a real aircraft’s cameras and IMU. EuRoC is recorded real data; everything else is simulation or SITL.',
             'Images in SITL are rendered from the same map the matcher uses, and the filter reads the world’s exact elevation model, so terrain results are optimistic. Doc 49 gives the filter a realistically wrong elevation model to measure how much.',
-            'Cold start over hills (0/10), water in wind (0/10) and low textured altitude (9/10) missed.',
+            'Three conditions are not met: cold start over hills and water in wind passed 0 of 10 trials each, and low textured altitude passed 9 of 10 (a condition needs all 10).',
             'The worst map fix in testing was 43.8 m off; the gate and its votes need work.',
             'Ground near the end of a route that cannot be matched makes landing the weak point.',
           ].map((l) => (

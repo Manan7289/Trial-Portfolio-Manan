@@ -1,7 +1,7 @@
 # Portfolio v2 spec
 
-Branch `portfolio-v2` (from `main` at `d8216e1`). Local only until Manan reviews it; nothing is pushed or deployed
-without his approval.
+Branch `portfolio-v2` (from `main` at `d8216e1`), pushed to GitHub with Manan's approval; not merged or deployed.
+Nothing further is pushed or deployed without his approval.
 
 ## Positioning
 
@@ -18,10 +18,10 @@ only, dynamically imported). Fonts through `next/font/local`. All routes are sta
 
 | Route | Content |
 |---|---|
-| `/` | Hero (name, positioning, real demo-1 trajectory), dronecore flagship plate with the mission viewer, selected work (GNSS, CadastraAI, Depth Wizard, each with its own treatment), currently building, about, contact |
+| `/` | Hero (name, positioning, one recorded SITL mission as an annotated altitude profile), dronecore flagship plate (six-stage pipeline, ownership, ledger, mission viewer), selected work (GNSS, CadastraAI, Depth Wizard, each with its own treatment), currently building, about, contact |
 | `/work/dronecore` | Preflight refusal, architecture, mission viewer over 16 SITL records, fault table, decision record, evidence matrix, findings, limits |
 | `/work/gnss-denied-navigation` | Approach, EuRoC table, drift chart, conditions matrix, 1 km SITL leg chart, limits |
-| `/work/cadastraai` | Hackathon context, E0–E6 Inria and E0–E3 UAVid tables, Inria layer comparison, UAVid class explorer, team workbench, limits |
+| `/work/cadastraai` | Hackathon context, the team workbench, E0–E6 Inria and E0–E3 UAVid tables, Inria layer comparison, UAVid class explorer, limits |
 | `/work/depth-wizard` | Problem, approach, results against baselines, height explorer with 3D view, holdout and 3DEP checks, limits |
 | `/notes`, `/notes/[slug]` | Four notes rebuilt from dated dronecore records, each citing its source |
 | `/opengraph-image` and one per case study, `/icon`, `/sitemap.xml`, `/robots.txt` | Metadata |

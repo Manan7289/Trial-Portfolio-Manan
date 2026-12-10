@@ -2,6 +2,176 @@
 
 Self-review passes on the production build (`next start -p 3100`), newest first. Only measured results are recorded.
 
+## Pass 5 — 2026-12-10: V2.1 creative and motion audit (branch `portfolio-v2.1`)
+
+Baseline: production (`main`, `81e137c`, plan-view hero, Fraunces) and local `portfolio-v2` (`cf90946`, Plex,
+flight-log hero), screenshotted at 1440 × 900 and 390 × 844 with Chrome through playwright-core.
+
+**Observed defects (checked against the source)**
+1. Hero flight log, "Pad blocked" row: said "pad A blocked". The record (`demo-5h…-ardupilot-1`) lands at B, finds B
+   blocked at T+72 s and diverts to C. The row hard-coded the pad letter.
+2. "Missed in 0 of 10 runs" (Currently building) reads as "never missed". In `results/g7/a72_cold.json` and
+   `a72_water.json` 0 of 10 seeded trials have `pass: true`; low altitude has 9 of 10 and the condition needs 10.
+3. Depth Wizard homepage tile: the "image" and "predicted height" labels sat on top of the caption, because they were
+   positioned against the link, which also holds the caption.
+4. `.draw-path` animations start on page load, not on view: the GNSS chart has finished drawing long before anyone
+   scrolls to it.
+5. Mission viewer at 390 px: the legend overlaps the plot.
+
+**Composition and identity (judgement, not measurement)**
+- The hero has no focal point: a 150 px name, a lede that ends on "It has not flown a real aircraft yet", and eight
+  32 px altitude traces each carrying a monospace sentence. It reads as a report. On phones nothing visual is above
+  the fold.
+- Monospace is used for kickers, captions and notes that are not data; the page looks like a terminal dump in places.
+- "Not flown" appears in the hero lede, the flagship ledger ("0 flights"), every case-study header ("Flights: 0"),
+  most captions and the footer. One disclosure next to each piece of SITL evidence is enough.
+- Selected work: three projects with the same label/heading/paragraph/mono-bullets/link stack.
+- Case-study headers: one template for all four; the GNSS page has an empty right half.
+- Motion: one draw-on per page, unrelated to reading order; no entrance choreography; the homepage CadastraAI image
+  has no motion that relates to what the workbench does.
+
+**Direction for V2.1**: keep paper and graphite plates (the plate = measured data rule works) and Plex; cut mono to
+data only; give the hero one recorded flight as its focal visual, drawn in the record's own time order; state the
+evidence tier once, next to the evidence; give each project its own motion taken from its subject.
+
+**Changed**
+1. Hero: one recorded mission ("pad blocked", ArduCopter run 1) as an altitude profile with the decision annotated where
+   the record puts it; the name rises out of a mask; the path draws in recorded time (CSS only). Lede rewritten around
+   what the work does; the SITL disclosure sits in the figure caption. Fixes defect 1.
+2. dronecore section: six verified pipeline stages (from `ArchitectureDiagram`) before any statistic, a line on what
+   Manan built, the ledger without "0 flights"; the signal runs through the stages when the section is reached.
+3. Selected work: three different compositions; GNSS chart draws on view (defect 4) and morphs into the GNSS header;
+   CadastraAI layers appear in the order the workbench builds them; Depth Wizard height map sweeps in once, opens on
+   hover with a pointer; label overlap fixed (defect 3).
+4. Reveals: hidden only after `RevealObserver` runs (`html.reveal-ready`); the 3 s failsafe that pre-revealed
+   everything is gone; arming disables transitions for two frames; reduced motion marks everything in at once.
+5. Mission viewer: first recording passed from the server, so no 465 px growth after load. Back navigation had landed
+   465 px past the project (3,474 → 3,939); it now returns to 3,482 → 3,482. Previous recording stays on screen while
+   the next loads. Legend moved under the plot on phones (defect 5). Mode badge text contrast fixed.
+6. Wording: "Missed in 0 of 10 runs" → "Passed 0 of 10 simulated trials" (defect 2); the conditions figure defines
+   "met" as all ten trials; CadastraAI and Depth Wizard figures say outputs are precomputed and no model runs in the
+   browser. Duplicate "not flown" removed from case-study summaries, footer and homepage ledger; it stays in each
+   header's Evidence cell, captions of SITL evidence, and the limits chapters.
+7. Type: kickers, header captions and prose numbers moved from Plex Mono to Plex Sans (`.num`); mono kept for values,
+   units, timestamps and source lines.
+8. GNSS case study: header chart (was an empty half), a four-step plain explanation (measure, estimate, grade, act)
+   built only from claims already on the page, and readable chart labels at header width.
+9. Pre-existing accessibility failures fixed: chapter-number contrast (`opacity-70`) on all case studies; focusable
+   decision-record `<pre>` on phones. Hydration warning from the head script's `html.js` class silenced with
+   `suppressHydrationWarning` on `<html>`.
+
+**Measured** (production build, `next start`, Chrome 14x via playwright-core)
+- `tsc`, `eslint` clean; `npm run test:data` 8/8; build 21 routes.
+- Interaction script, 19/19: hero path progress 0 → 0.51 at 1.8 s → 1; reveals below the fold still waiting after 5 s;
+  0 animation frames at rest; all 8 reveals fire on scroll; mission viewer advances in view; view transition starts on
+  a project click; case study opens at the top; Back restores position; click/Back/Forward lands correctly with one
+  `h1`; direct entry renders; 0 console errors; reduced motion shows every reveal and the finished hero at load; on a
+  375 px touch viewport the Depth Wizard sweep runs from 100 % to 50 % when scrolled into view.
+- axe-core 4 (WCAG 2 A/AA, 2.1 AA, best practice) on 7 routes at 1440 and 375 px: 0 violations (V2 baseline: chapter
+  numbers on 4 routes, `<pre>` on 1).
+- Horizontal overflow: 0 on 6 routes at 320, 375, 390, 430, 768, 1024, 1440 and 1920 px.
+- LCP/CLS, 412 × 823 at DPR 2.625, 4× CPU, 150 ms RTT, 1.6 Mbps down, cache off, median of 5, same machine, baseline
+  built from `cf90946`: `/` 872 → 804 ms, CLS 0 → 0.009; `/work/gnss-denied-navigation` 964 → 828 ms, CLS 0 → 0.007;
+  `/work/dronecore` 848 → 896 ms, CLS 0.014 both. Home transfer 363 → 367 kB (JS 198 → 199 kB). The new CLS is a 24 px
+  rewrap when Plex Sans replaces its fallback at about 330–560 ms; left as is.
+  These throttling settings are milder than the DevTools "Slow 4G" preset used in pass 4, so the numbers are not
+  comparable with pass 4's 2.0 s.
+
+**Not done**: Safari/WebKit and Firefox, real iOS or Android devices, a screen reader, INP (no field data; no long
+tasks were measured either).
+
+**Resume PDF** (`public/Manan_Garg_Resume.pdf`, v14): flexible duration and Depth Wizard 1.68 m vs 4.43 m are
+correct. Two CadastraAI figures have no entry in `PROJECT_FACTS.md`: "parcel F-score 0.49 to 0.61" and "land-cover
+mIoU 0.67". Not changed; for Manan to source or remove.
+
+## Pass 4 — 2026-12-10: production-readiness audit
+
+**Checks:** `tsc` clean, `eslint` clean, `npm run test:data` 8/8, `npm run build` 21 routes, `npm audit` 0
+vulnerabilities.
+
+**Fixed**
+1. Unused dependencies removed: four fontsource packages (the font files were already copied to `app/fonts/`; the
+   OFL licence is now kept there). Unused `SPRING` and `EASE_IN_OUT` motion constants removed.
+2. Next starter SVGs removed from `public/` (`file`, `globe`, `next`, `vercel`, `window`), none referenced.
+3. Conflicting instructions deleted: `system-instructions.md` (dark glassmorphism theme), `brand-guidelines.md`
+   (cream and grain), `progress.md`, `PROJECT_REVIEW_REPORT.md`. README rewritten; it described removed components.
+4. Meta description said "validated against PX4 and ArduPilot"; now "tested against unmodified PX4 and ArduPilot
+   firmware in software-in-the-loop (not yet flown)".
+5. Flagship ledger showed the raw 2,803; it now shows the documented display value, 2,800+.
+6. Email stored in lowercase in `data/site.ts`; the render-time lowercasing is gone.
+7. The resume PDF contradicted the site (1.41 m MAE, "4–6 month", Inria 0.795, UAVid 0.634 → 0.700, 2,500+ tests,
+   1.4–1.6 % drift, "Built the Flask backend"). Rebuilt as v14 with the documented figures; one page, as before.
+8. 3D view: `renderer.forceContextLoss()` on close, so repeated open/close does not exhaust WebGL contexts.
+9. Comparison `<select>`s had no `name` (Chrome issue); named.
+
+**Verified**
+- Every number in the rendered text of all routes matches `docs/PROJECT_FACTS.md`; headline dronecore figures were
+  re-read from the dronecore repo (48/48 records with `pass: true` at `37c5c0f`; 2,803 tests at `42c9d91`; 17/17;
+  27/30; 160/221, 6/6, 81/107).
+- No copy claims hardware, HITL, bench or flight results.
+- Links: 51 internal URLs and assets 200, 82 anchors resolve, unknown route 404, GitHub and LinkedIn 200.
+- Lighthouse (accessibility, best practices, SEO): 100 on every route tested.
+- Homepage, 4× CPU and Slow 4G at 412 px: LCP 2.4 s, CLS 0.00.
+- Reduced motion (browser setting on): CSS durations 0.01 ms, no hidden reveals, viewer opens at the end.
+- Idle: 0 animation frames at rest; viewer 60 frames/s only while visible and playing, 0 when scrolled away;
+  three.js loaded only on opening the 3D view, 0 frames/s while idle.
+- Keyboard: compare slider arrows, Home, End; skip link to `#main`.
+
+**Not verified:** screen reader, Safari/iOS, Firefox.
+
+## Pass 3 — 2026-12-10: design review (creative direction, motion, imagery)
+
+Screenshots of every route at 1440, 768 and 375 px, read as a creative director, a motion designer and a robotics
+recruiter would.
+
+**What read as generic, and what changed**
+1. Cream paper, a soft serif (Fraunces), terracotta and a grain overlay: the default look of generated "editorial"
+   portfolios. Now one family, IBM Plex Sans (narrowed width for headings) with Plex Mono for data, on a neutral
+   off-white. Grain removed. Inter and Fraunces files deleted (one 65 kB variable file replaces both).
+2. Hero: a two-line giant name over an empty right column, and a small trajectory that repeated the mission viewer
+   below it. Now the name on one line and, beside the lede, a flight log of all eight ArduCopter SITL runs (run 1 of 3)
+   on one shared time axis: altitude, the injected fault or decision as an orange tick, and the outcome in a line,
+   all read from the records at build time. It shows range (refusals, faults, diversions, birds, unmapped obstacles)
+   instead of one happy path.
+3. Big-number stat tiles under the flagship: a template pattern. Now a compact ledger row that includes
+   "0 flights on a real aircraft".
+4. Every section faded and rose into view on scroll, and every heading had a filler standfirst. Text no longer
+   animates; only section rules draw, project images wipe, and the flight log plots once. Standfirsts that said
+   nothing were removed; "How I work" (a manifesto list) was removed from About.
+5. "Not flown" appeared about five times on the homepage. It now appears once in the lede and once in the ledger.
+6. Mission viewer readout mixed truth and estimate in one list. Split into "Simulator truth" and "What dronecore
+   believed", which is the point of the project.
+
+**Imagery**
+7. CadastraAI was represented on the homepage and its case-study header by an Inria benchmark tile; the team's own
+   Vijayawada output was a thumbnail. Both now lead with crops of the team's workbench (parcels, roofs, land cover),
+   credited to OpenAerialMap. The workbench chapter moved to second place with the step-4 screenshot full width.
+8. dronecore twin screenshots sat in a 2×2 grid where their decision panels were unreadable. Now one at a time at
+   column width (`TwinGallery`), captioned as the twin, not SITL. The case-study header is a crop of the mountain run
+   at the moment it decides to return on wind.
+9. Depth Wizard's thumbnail revealed the prediction on hover, which never happens on touch. Now a fixed split with
+   labels; the tile and run are named in a caption below so the labels do not collide on phones.
+
+**Smaller fixes**
+10. Evidence matrix: three columns of dashes for HITL, bench and flight became one hatched "Not run yet" column.
+11. GNSS spark: the "0 m" label overlapped the trace; removed. Inria compare defaults to the overlays, not error maps.
+12. UAVid class table cramped; widened. Prev/next rule misaligned with the content; fixed. Email shown lowercase.
+13. Chapter list kept the last chapter highlighted after scrolling back to the top; it now follows scroll position
+    and clears above the first chapter.
+14. On phones the CadastraAI block put the image before its title, unlike the other projects; order fixed.
+
+**Measured after the changes**
+- `tsc`, `eslint`, `npm run test:data` (8/8) and `npm run build` (21 routes) pass.
+- No horizontal overflow on any route at 320, 375 and 768 px (`scrollWidth` equals the viewport).
+- Lighthouse, homepage, mobile: accessibility, best practices and SEO 100.
+
+**Not resolved**
+- The mission viewer's event text is verbatim from the records and reads awkwardly in places
+  ("command to the autopilot's LAND: the last metre: …"). Left as recorded.
+- The dronecore header and gallery images are from the twin, not SITL. Captioned as such; a SITL rendering would be
+  better.
+- Inria crops are low resolution (see Pass 2).
+
 ## Pass 2 — 2026-12-10 (Next 16.5.1, commit 757f609)
 
 **Overflow.** Script loading each route in a frame at 320, 375, 768, 1024, 1440 and 1920 px and comparing
@@ -62,6 +232,5 @@ build: duplicate LAND label in the GNSS chart, hero mode labels overlapping, the
 ## Still to check by hand
 
 - A real screen reader pass (VoiceOver or NVDA). Only the accessibility tree and Lighthouse were checked.
-- Reduced motion with the OS setting on, on a real device. The CSS and hook paths are in place; I did not emulate
-  the media query in this session.
+- Reduced motion was checked in Chrome with the setting on (pass 4); not on a phone.
 - Safari, for the view transitions and the canvas recolouring.
