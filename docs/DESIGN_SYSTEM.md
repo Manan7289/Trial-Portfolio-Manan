@@ -31,7 +31,8 @@ One family, two cuts:
   body. Headings use the narrowed width through `font-variation-settings: "wdth" 85` (`.t-display`, `.t-h1`), 88
   (`.t-h2`, `.font-display`) at weight 540–560. `.t-display` sets family, weight and tracking; give the size at the call
   site, e.g. `text-[clamp(3.4rem,10.5vw,9.5rem)]`. Body: `.t-lede`, `.t-body`, `.t-small`.
-- **IBM Plex Mono** 400/500: only data, units, timestamps, kickers and source captions. `.t-data`, `.t-label`. Not preloaded.
+- **IBM Plex Mono** 400/500: only measured values, units, timestamps and source lines. Kickers, captions and numbers
+  inside running prose are sans (prose numbers use `.num`, tabular lining figures). `.t-data`. Not preloaded.
 
 Why not a serif: the first pass set headings in Fraunces on warm cream with a terracotta accent, which is the most
 common look of generated "editorial" portfolios. A grotesk with a mono companion fits an engineering record better,
@@ -56,7 +57,8 @@ Scale: `.t-h1`, `.t-h2`, `.t-h3` use `clamp()`; numbers use `.num` (tabular figu
 | Component | File | Notes |
 |---|---|---|
 | Nav, Footer | `components/site/` | Active section follows scroll on the home page and the path elsewhere |
-| Hero flight log | `components/home/Hero.tsx` | All eight scenarios (ArduCopter, run 1), altitude on one time axis, built at render time from the records |
+| Hero mission profile | `components/home/Hero.tsx` | One recorded mission ("pad blocked", ArduCopter, run 1): altitude against time, commanded path dashed, annotations and pad letters read from the record at build time. Replaced the eight-row flight log in V2.1 (that log hard-coded the wrong pad) |
+| IntegritySpark | `components/viz/IntegritySpark.tsx` | Error against reported 3σ on the 1 km SITL leg; on the home page and in the GNSS header, shared between them for the view transition |
 | MissionViewer | `components/viz/MissionViewer.tsx` | Real SITL records; rAF loop writes to the DOM; pauses off screen; readout split into simulator truth and what dronecore believed |
 | TwinGallery | `components/viz/TwinGallery.tsx` | dronecore twin screenshots one at a time at column width, so the decision panel is legible |
 | ArchitectureDiagram | `components/viz/ArchitectureDiagram.tsx` | Modules verified to exist in dronecore |
@@ -75,6 +77,15 @@ Error-map colours: true positive `#f1efe7` (baked into the PNGs), false positive
   chapters, labelled as test-set crops.
 - Screenshots of UIs are shown at a size where their text can be read, or cropped to the part that matters.
 - Hover-only reveals are avoided: on touch screens they never happen. The Depth Wizard thumbnail is a fixed split.
+
+## Hierarchy (V2.1)
+
+- The home page has one focal visual: the hero mission profile. Name and lede sit side by side above it on wide
+  screens; on phones they stack and part of the profile shows above the fold.
+- Each homepage project has its own composition: GNSS text left and chart right; CadastraAI image left (7 columns) and
+  text right (4); Depth Wizard text left, square tile right.
+- The evidence tier is stated once, next to the evidence it qualifies (figure captions, the case-study "Evidence"
+  cell), not repeated in ledgers, headers and the footer.
 
 ## Writing
 

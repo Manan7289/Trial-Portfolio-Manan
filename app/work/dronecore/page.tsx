@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import compassSeed from '@/public/data/dronecore/mission-demo-5c-compass-ardupilot.json';
 import path from 'node:path';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -113,13 +114,13 @@ export default function DronecorePage() {
       dek="Onboard autonomy for multirotors. It estimates where the aircraft is and how far to trust that, watches its sensors, motors, battery and the wind, and chooses whether to continue, return, divert or land, with a written record of why."
       facts={[
         { k: 'Role', v: 'Designed and built' },
-        { k: 'Evidence', v: 'Simulation and SITL' },
+        { k: 'Evidence', v: 'Simulation and SITL; not flown' },
         { k: 'Firmware', v: 'ArduCopter 4.7.2, PX4 1.16' },
-        { k: 'Flights', v: '0 on a real aircraft' },
+        { k: 'Interfaces', v: 'MAVLink v2, GUIDED and OFFBOARD' },
       ]}
       summary={[
         <>A decision layer for drones that has to act before anyone can help: when position, a sensor, the battery or the weather can no longer be trusted, it picks HOLD, divert, RTL or LAND and records why.</>,
-        <>It runs against unmodified ArduCopter and PX4 firmware over MAVLink. <span className="t-data">{DRONECORE.sitlDemos.value}</span> SITL demonstrations and <span className="t-data">{DRONECORE.safetyCases.value}</span> safety cases passed; <span className="t-data">{DRONECORE.tests.display}</span> automated tests.</>,
+        <>It runs against unmodified ArduCopter and PX4 firmware over MAVLink. <span className="num font-medium">{DRONECORE.sitlDemos.value}</span> SITL demonstrations and <span className="num font-medium">{DRONECORE.safetyCases.value}</span> safety cases passed; <span className="num font-medium">{DRONECORE.tests.display}</span> automated tests.</>,
         <>A separate supervisor process trusts nothing the core computes and can only ask the autopilot for HOLD, RTL or LAND.</>,
         <>It has not flown. Every result below says which tier it comes from, and the misses are listed with the passes.</>,
       ]}
@@ -135,7 +136,7 @@ export default function DronecorePage() {
             sizes="(min-width: 1024px) 38vw, 100vw"
             className="w-full h-auto border border-rule"
           />
-          <figcaption className="mt-2 t-data text-[11px] text-ink-2">
+          <figcaption className="mt-2 t-small text-ink-2">
             Wind estimated on board at 10.2 m/s (true 9.2) passes the 10 m/s limit; it returns because the pad is still reachable. The
             twin, not SITL.
           </figcaption>
@@ -198,7 +199,7 @@ export default function DronecorePage() {
           oblique views, and scrub the timeline. Positions between recorded samples are interpolated for display only.
         </P>
         <Figure n="3.1" caption="Seven recorded SITL missions on ArduCopter 4.7.2 and PX4 1.16. Opens on the compass failure: the fault at T+40 s, the return, the landing on pad A.">
-          <MissionViewer initial="demo-5c-compass" id="viewer" />
+          <MissionViewer initial="demo-5c-compass" id="viewer" seed={compassSeed} />
         </Figure>
         <TwinGallery shots={GALLERY} />
       </Chapter>
@@ -239,7 +240,7 @@ export default function DronecorePage() {
           </table>
         </div>
         <Figure n="4.1" caption="The decision record of the compass failure on ArduCopter, as written on board." source={`mission-demo-5c-compass-ardupilot, commit ${rec.provenance.commit}`}>
-          <pre className="plate border border-plate-rule rounded-[2px] p-4 sm:p-5 overflow-x-auto t-data text-[12.5px] leading-relaxed text-plate-ink">
+          <pre tabIndex={0} aria-label="Decision record, as written by dronecore" className="plate border border-plate-rule rounded-[2px] p-4 sm:p-5 overflow-x-auto t-data text-[12.5px] leading-relaxed text-plate-ink">
             {rec.decisions.map((d) => `t=${d.t.toFixed(2).padStart(6, ' ')}  [${d.kind}] ${d.summary}`).join('\n')}
           </pre>
         </Figure>
@@ -258,8 +259,8 @@ export default function DronecorePage() {
           <EvidenceMatrix />
         </div>
         <P>
-          <span className="t-data">{DRONECORE.tests.display}</span> automated tests ({DRONECORE.tests.passed.toLocaleString('en')} passed at commit{' '}
-          <span className="t-data">{DRONECORE.tests.commit}</span>, {DRONECORE.tests.measured}). Setpoint tracking in SITL is{' '}
+          <span className="num font-medium">{DRONECORE.tests.display}</span> automated tests ({DRONECORE.tests.passed.toLocaleString('en')} passed at commit{' '}
+          <span className="num font-medium">{DRONECORE.tests.commit}</span>, {DRONECORE.tests.measured}). Setpoint tracking in SITL is{' '}
           {DRONECORE.trackingRms.value} at 3 m/s.
         </P>
       </Chapter>

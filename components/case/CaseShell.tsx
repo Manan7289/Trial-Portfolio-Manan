@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ViewTransition } from 'react';
-import { neighbours, PROJECTS } from '@/data/projects';
+import { neighbours } from '@/data/projects';
 import ChapterNav from './ChapterNav';
 
 export type Chapter = { id: string; title: string };
@@ -31,7 +31,6 @@ export default function CaseShell({
   children: React.ReactNode;
 }) {
   const { prev, next } = neighbours(slug);
-  const project = PROJECTS.find((p) => p.slug === slug);
   return (
     <article className="pb-[clamp(4rem,9vw,7rem)]">
       <header className="border-b border-rule-soft">
@@ -51,9 +50,7 @@ export default function CaseShell({
           </nav>
           <div className="grid-12 gap-y-10 mt-10">
             <div className={media ? 'col-span-12 lg:col-span-7' : 'col-span-12 lg:col-span-9'}>
-              <p className="t-data text-[12px] text-ink-2">
-                {kicker}
-              </p>
+              <p className="text-[0.9375rem] text-ink-2">{kicker}</p>
               <h1 className="t-h1 mt-4">{title}</h1>
               <p className="t-lede mt-6 max-w-[40rem]">
                 {dek}
@@ -97,7 +94,6 @@ export default function CaseShell({
                 </li>
               ))}
             </ul>
-            {project && <p className="mt-4 t-small text-ink-2">Evidence: {project.evidence}</p>}
           </section>
           {children}
         </div>

@@ -11,12 +11,12 @@ const OPEN: { area: string; today: string; next: string }[] = [
   },
   {
     area: 'Cold start over hills',
-    today: 'Missed in 0 of 10 runs: the range update uses the terrain slope at a wrong position.',
+    today: 'Passed 0 of 10 simulated trials: the range update uses the terrain slope at a position that is still wrong.',
     next: 'Honest range noise, no sideways correction before the first map fix, then a grid filter.',
   },
   {
     area: 'Water in wind',
-    today: 'Missed in 0 of 10 runs: flow is fused over partly water, and drag error is treated as random noise.',
+    today: 'Passed 0 of 10 simulated trials: flow is fused over partly water, and drag error is treated as random noise.',
     next: 'Mask water; model the drag error as a slowly varying state.',
   },
   {

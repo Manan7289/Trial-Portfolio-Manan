@@ -41,7 +41,7 @@ export default function ChapterNav({ chapters }: { chapters: Chapter[] }) {
                 active === c.id ? 'border-accent text-ink' : 'border-transparent text-ink-2 hover:text-ink'
               }`}
             >
-              <span className="t-data text-[11px] mr-2 opacity-70">{String(i + 1).padStart(2, '0')}</span>
+              <span className="t-data text-[11px] mr-2 text-ink-2">{String(i + 1).padStart(2, '0')}</span>
               {c.title}
             </a>
           </li>

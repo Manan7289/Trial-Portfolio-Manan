@@ -14,7 +14,12 @@
 - [x] Production-readiness audit, pass 4: cleanup, metric check, links, runtime checks, resume v14, handover (see REVIEW_LOG)
 - [x] Design review pass 3: Plex type, neutral palette, flight-log hero, motion cut to data, team imagery (see REVIEW_LOG)
 
+- [x] V2.1 refinement (branch `portfolio-v2.1`): hero mission profile, dronecore pipeline, per-project motion,
+      reveal and scroll-restoration fixes, wording fixes (see REVIEW_LOG pass 5)
+
 ## Waiting on Manan
+
+- [ ] Review `portfolio-v2.1` locally; approve pushing it (and later merging and deploying)
 
 - [ ] Review the site locally (`npm run build`, then `npx next start -p 3100`)
 - [ ] Approve pushing the pass 3 commit and deploying

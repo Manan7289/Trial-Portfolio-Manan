@@ -35,25 +35,33 @@ const MODE_TONE: Record<string, string> = {
   DIVERT: '#e0885e',
 };
 const tone = (m: string) => MODE_TONE[m] ?? '#c9c4b6';
+/** Tones too dark for the plate's dark text; the badge switches to light text on these. */
+const DARK_TONES = new Set(['#55605b']);
 
-function useMission(demo: string, ap: 'ardupilot' | 'px4') {
-  const [state, setState] = useState<{
-    key: string;
-    mission: Mission | null;
-    error: boolean;
-  }>({ key: '', mission: null, error: false });
+/**
+ * Loads a recording. A `seed` passed from the server is used without a fetch, so the first render already has the
+ * viewer's full height (no layout shift, and scroll restoration lands where the reader left). While another recording
+ * loads, the last one stays on screen instead of collapsing to a placeholder.
+ */
+function useMission(demo: string, ap: 'ardupilot' | 'px4', seed?: Mission) {
   const key = `${demo}-${ap}`;
+  const [state, setState] = useState<{ key: string; mission: Mission | null; error: boolean }>(
+    seed ? { key: seed.id, mission: seed, error: false } : { key: '', mission: null, error: false },
+  );
   useEffect(() => {
+    if (state.key === key && state.mission) return;
     let alive = true;
     fetch(missionUrl(demo, ap))
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((m: Mission) => alive && setState({ key, mission: m, error: false }))
-      .catch(() => alive && setState({ key, mission: null, error: true }));
+      .catch(() => alive && setState((s) => ({ key, mission: s.mission, error: true })));
     return () => {
       alive = false;
     };
+    // state is read only to skip a fetch for what is already loaded
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demo, ap, key]);
-  return state.key === key ? state : { key, mission: null, error: false };
+  return { mission: state.mission, error: state.key === key && state.error, loading: state.key !== key };
 }
 
 const REDUCED_Q = '(prefers-reduced-motion: reduce)';
@@ -64,17 +72,26 @@ function subscribeReduced(cb: () => void) {
 }
 const getReduced = () => window.matchMedia(REDUCED_Q).matches;
 
-export default function MissionViewer({ initial = 'demo-5c-compass', id = 'mission' }: { initial?: string; id?: string }) {
+export default function MissionViewer({
+  initial = 'demo-5c-compass',
+  id = 'mission',
+  seed,
+}: {
+  initial?: string;
+  id?: string;
+  /** the initial recording (ArduCopter), passed from a server component */
+  seed?: unknown;
+}) {
   const [demo, setDemo] = useState(initial);
   const [ap, setAp] = useState<'ardupilot' | 'px4'>('ardupilot');
   const [view, setView] = useState<View>('oblique');
   const [speed, setSpeed] = useState<number>(4);
   const [playing, setPlaying] = useState(false);
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
-  const { mission, error } = useMission(demo, ap);
+  const { mission, error, loading } = useMission(demo, ap, seed as Mission | undefined);
 
   return (
-    <div className="plate survey rounded-[2px] border border-plate-rule" id={id}>
+    <div className="plate survey rounded-[2px] border border-plate-rule" id={id} aria-busy={loading}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-plate-rule">
         <div className="seg" role="group" aria-label="Recorded mission">
           {MISSIONS.map((m) => (
@@ -101,6 +118,7 @@ export default function MissionViewer({ initial = 'demo-5c-compass', id = 'missi
         </div>
       </div>
 
+      {error && <p className="px-5 pt-3 t-small text-accent-light">That recording could not be loaded; showing the previous one.</p>}
       {mission ? (
         <Replay
           key={mission.id}
@@ -525,7 +543,7 @@ function Replay({
             <span data-out="t">T+000.0 s</span>
             <span
               className="ml-3 px-1.5 py-0.5 rounded-[1px] transition-colors duration-200"
-              style={{ background: tone(mode), color: '#161b1a' }}
+              style={{ background: tone(mode), color: DARK_TONES.has(tone(mode)) ? '#e9e6dc' : '#161b1a' }}
             >
               {mode}
             </span>
@@ -534,7 +552,7 @@ function Replay({
             {view === 'plan' ? 'plan · north up · 10 m grid' : 'oblique · 10 m grid'}
           </div>
           <div
-            className="absolute left-4 right-4 bottom-3 flex flex-wrap gap-x-4 gap-y-1 t-data text-[11.5px] text-plate-ink-2 pointer-events-none"
+            className="px-4 pb-3 pt-1 sm:p-0 sm:absolute sm:left-4 sm:right-4 sm:bottom-3 flex flex-wrap gap-x-4 gap-y-1 t-data text-[11.5px] text-plate-ink-2 pointer-events-none"
             aria-hidden
           >
             <span>

@@ -10,9 +10,10 @@ Manan Garg's portfolio for robotics and autonomy software roles. Next 16.5.1 (Ap
 demand). Every route is static or SSG; there is no server code, no API route, no environment variable and no
 database.
 
-Branch `portfolio-v2` on `github.com/Manan7289/Trial-Portfolio-Manan`. `main` still has the November site. The live
-site (`resume-one-woad-61.vercel.app`) has not been redeployed. **Do not push, merge or deploy without Manan's
-approval.**
+Repository `github.com/Manan7289/Trial-Portfolio-Manan`. As of 2026-12-10: `main` has V2 up to `81e137c` (merged as
+PR #2), which is what `resume-one-woad-61.vercel.app` serves; `portfolio-v2` adds pass 3 and 4 (`cf90946`, pushed);
+`portfolio-v2.1` (local, not pushed) is the creative and motion refinement in `docs/REVIEW_LOG.md`, pass 5.
+**Do not push, merge or deploy without Manan's approval.**
 
 ## How to run and check
 
@@ -34,7 +35,7 @@ Results on 2026-12-10, at the audit commit: tsc clean; eslint clean; data tests 
 |---|---|---|
 | Routes | `app/` | `/`, four case studies under `/work/`, `/notes`, `/notes/[slug]`, OG images, icon, sitemap, robots |
 | Case-study frame | `components/case/` | `CaseShell` (header, summary, chapters, figures, prev/next), `ChapterNav` (scroll-tracked) |
-| Home sections | `components/home/` | `Hero` builds the flight log from the eight ArduCopter mission records at build time |
+| Home sections | `components/home/` | `Hero` builds one mission profile from the "pad blocked" ArduCopter record at build time |
 | Visualisations | `components/viz/` | `MissionViewer` (one rAF loop, writes to the DOM, pauses off screen), `CompareSlider`, `SegmentationLab`, `HeightExplorer`, `HeightSurface3D`, charts |
 | Facts | `data/facts.ts`, `docs/PROJECT_FACTS.md` | Must agree; the data tests check the overlap with extracted data |
 | Derived data | `public/data/` | Produced by `scripts/extract/*.py` from the source repositories (not in this repo) |
@@ -81,6 +82,6 @@ Results on 2026-12-10, at the audit commit: tsc clean; eslint clean; data tests 
 ## Suggested review focus
 
 - `components/viz/MissionViewer.tsx` (largest component; DOM writes from rAF, reduced-motion store, scrub logic).
-- `components/home/Hero.tsx` (`rowFor` turns records into sentences; check each against the JSON).
+- `components/home/Hero.tsx` (pad letters and annotation text are parsed from the record's events; check them against the JSON).
 - `app/work/*/page.tsx` copy against `docs/PROJECT_FACTS.md`.
 - Keyboard paths: skip link, nav menu, scenario and autopilot buttons, scrub range, compare slider, 3D dialog.

@@ -9,8 +9,8 @@ export default function Footer() {
         <div className="col-span-12 md:col-span-5">
           <p className="font-display text-2xl tracking-tight">Manan Garg</p>
           <p className="t-small text-plate-ink-2 mt-2 max-w-sm">
-            Robotics and autonomy software. Results on this site are labelled by where they were shown: simulation, recorded data or
-            SITL.
+            Robotics and autonomous systems software. Every figure on this site traces back to a dated record in the project it
+            came from.
           </p>
         </div>
         <nav aria-label="Projects" className="col-span-6 md:col-span-3">

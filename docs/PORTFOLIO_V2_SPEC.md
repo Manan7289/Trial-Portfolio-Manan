@@ -18,7 +18,7 @@ only, dynamically imported). Fonts through `next/font/local`. All routes are sta
 
 | Route | Content |
 |---|---|
-| `/` | Hero (name, positioning, flight log of all eight ArduCopter SITL runs), dronecore flagship plate with the mission viewer, selected work (GNSS, CadastraAI, Depth Wizard, each with its own treatment), currently building, about, contact |
+| `/` | Hero (name, positioning, one recorded SITL mission as an annotated altitude profile), dronecore flagship plate (six-stage pipeline, ownership, ledger, mission viewer), selected work (GNSS, CadastraAI, Depth Wizard, each with its own treatment), currently building, about, contact |
 | `/work/dronecore` | Preflight refusal, architecture, mission viewer over 16 SITL records, fault table, decision record, evidence matrix, findings, limits |
 | `/work/gnss-denied-navigation` | Approach, EuRoC table, drift chart, conditions matrix, 1 km SITL leg chart, limits |
 | `/work/cadastraai` | Hackathon context, the team workbench, E0–E6 Inria and E0–E3 UAVid tables, Inria layer comparison, UAVid class explorer, limits |

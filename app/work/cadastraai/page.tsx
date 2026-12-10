@@ -91,13 +91,13 @@ export default function CadastraPage() {
       ]}
       summary={[
         <>
-          On Inria’s 25 held-out tiles, building IoU went from <span className="t-data">{CADASTRA.inria.e1tta.toFixed(3)}</span> for the hackathon
-          U-Net to <span className="t-data">{CADASTRA.inria.e4.toFixed(3)}</span> for a SegFormer-B2, both scored with the same test-time
+          On Inria’s 25 held-out tiles, building IoU went from <span className="num font-medium">{CADASTRA.inria.e1tta.toFixed(3)}</span> for the hackathon
+          U-Net to <span className="num font-medium">{CADASTRA.inria.e4.toFixed(3)}</span> for a SegFormer-B2, both scored with the same test-time
           augmentation and threshold rules.
         </>,
         <>
-          On UAVid’s 150 test frames, 8-class mIoU went from <span className="t-data">{CADASTRA.uavid.e1tta.toFixed(3)}</span> to{' '}
-          <span className="t-data">{CADASTRA.uavid.e4.toFixed(3)}</span>.
+          On UAVid’s 150 test frames, 8-class mIoU went from <span className="num font-medium">{CADASTRA.uavid.e1tta.toFixed(3)}</span> to{' '}
+          <span className="num font-medium">{CADASTRA.uavid.e4.toFixed(3)}</span>.
         </>,
         <>A model with 2.5× the parameters (E6) did not beat the smaller one. The comparisons below use the saved masks, including crops where E4 makes more false positives.</>,
         <>I built the workbench frontend and worked on backend integration with two teammates; the Indian roof and parcel models are teammates’ work.</>,
@@ -114,7 +114,7 @@ export default function CadastraPage() {
             sizes="(min-width: 1024px) 38vw, 100vw"
             className="w-full h-auto"
           />
-          <figcaption className="mt-2 t-data text-[11px] text-ink-2">
+          <figcaption className="mt-2 t-small text-ink-2">
             Singh Nagar, Vijayawada: 266 parcels from the team&apos;s workbench. Imagery: OpenAerialMap, 2.9 cm.
           </figcaption>
         </figure>
@@ -185,7 +185,7 @@ export default function CadastraPage() {
           Put any two layers side by side: the image, the ground truth, either model’s prediction, or either model’s error map, where
           orange is a false positive and green a missed building. Zoom in to see where the outlines differ.
         </P>
-        <Figure n="4.1" caption="Three Inria test crops. IoU here is for the crop only, not the test-set metric." source={MAN.cadastraai.inria.note}>
+        <Figure n="4.1" caption="Three Inria test crops. The predictions and error maps were computed offline from the saved model outputs; nothing runs a model in your browser. IoU here is for the crop only, not the test-set metric." source={MAN.cadastraai.inria.note}>
           <InriaCompare samples={MAN.cadastraai.inria.samples} />
         </Figure>
       </Chapter>
@@ -195,7 +195,7 @@ export default function CadastraPage() {
           UAVid has eight classes and very different class sizes, which is why rare-class sampling mattered. Choose a class to see where
           the truth or a model puts it; the table gives each class’s share of the crop’s pixels.
         </P>
-        <Figure n="5.1" caption="Three UAVid test frames, recoloured in the browser from the saved class masks." source={MAN.cadastraai.uavid.note}>
+        <Figure n="5.1" caption="Three UAVid test frames. The class masks are saved model outputs; the browser only recolours them, it does not run the model." source={MAN.cadastraai.uavid.note}>
           <UavidExplorer classes={MAN.cadastraai.uavid.classes} samples={MAN.cadastraai.uavid.samples} />
         </Figure>
       </Chapter>

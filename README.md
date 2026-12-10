@@ -18,7 +18,7 @@ Checks: `npx tsc --noEmit`, `npx eslint .`, `npm run test:data`, `npm run build`
 
 | Path | What it is |
 |---|---|
-| `app/page.tsx` | home: hero flight log, dronecore, selected work, currently building, notes, about, contact |
+| `app/page.tsx` | home: hero mission profile, dronecore, selected work, currently building, notes, about, contact |
 | `app/work/{dronecore,gnss-denied-navigation,cadastraai,depth-wizard}/` | case studies, all on `components/case/CaseShell.tsx` |
 | `app/notes/` | notes rebuilt from dated dronecore records (`data/notes.ts`) |
 | `components/viz/` | mission viewer, charts, compare slider, segmentation lab, height explorer, 3D view |

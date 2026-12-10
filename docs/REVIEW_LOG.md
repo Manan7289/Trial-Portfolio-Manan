@@ -2,6 +2,88 @@
 
 Self-review passes on the production build (`next start -p 3100`), newest first. Only measured results are recorded.
 
+## Pass 5 — 2026-12-10: V2.1 creative and motion audit (branch `portfolio-v2.1`)
+
+Baseline: production (`main`, `81e137c`, plan-view hero, Fraunces) and local `portfolio-v2` (`cf90946`, Plex,
+flight-log hero), screenshotted at 1440 × 900 and 390 × 844 with Chrome through playwright-core.
+
+**Observed defects (checked against the source)**
+1. Hero flight log, "Pad blocked" row: said "pad A blocked". The record (`demo-5h…-ardupilot-1`) lands at B, finds B
+   blocked at T+72 s and diverts to C. The row hard-coded the pad letter.
+2. "Missed in 0 of 10 runs" (Currently building) reads as "never missed". In `results/g7/a72_cold.json` and
+   `a72_water.json` 0 of 10 seeded trials have `pass: true`; low altitude has 9 of 10 and the condition needs 10.
+3. Depth Wizard homepage tile: the "image" and "predicted height" labels sat on top of the caption, because they were
+   positioned against the link, which also holds the caption.
+4. `.draw-path` animations start on page load, not on view: the GNSS chart has finished drawing long before anyone
+   scrolls to it.
+5. Mission viewer at 390 px: the legend overlaps the plot.
+
+**Composition and identity (judgement, not measurement)**
+- The hero has no focal point: a 150 px name, a lede that ends on "It has not flown a real aircraft yet", and eight
+  32 px altitude traces each carrying a monospace sentence. It reads as a report. On phones nothing visual is above
+  the fold.
+- Monospace is used for kickers, captions and notes that are not data; the page looks like a terminal dump in places.
+- "Not flown" appears in the hero lede, the flagship ledger ("0 flights"), every case-study header ("Flights: 0"),
+  most captions and the footer. One disclosure next to each piece of SITL evidence is enough.
+- Selected work: three projects with the same label/heading/paragraph/mono-bullets/link stack.
+- Case-study headers: one template for all four; the GNSS page has an empty right half.
+- Motion: one draw-on per page, unrelated to reading order; no entrance choreography; the homepage CadastraAI image
+  has no motion that relates to what the workbench does.
+
+**Direction for V2.1**: keep paper and graphite plates (the plate = measured data rule works) and Plex; cut mono to
+data only; give the hero one recorded flight as its focal visual, drawn in the record's own time order; state the
+evidence tier once, next to the evidence; give each project its own motion taken from its subject.
+
+**Changed**
+1. Hero: one recorded mission ("pad blocked", ArduCopter run 1) as an altitude profile with the decision annotated where
+   the record puts it; the name rises out of a mask; the path draws in recorded time (CSS only). Lede rewritten around
+   what the work does; the SITL disclosure sits in the figure caption. Fixes defect 1.
+2. dronecore section: six verified pipeline stages (from `ArchitectureDiagram`) before any statistic, a line on what
+   Manan built, the ledger without "0 flights"; the signal runs through the stages when the section is reached.
+3. Selected work: three different compositions; GNSS chart draws on view (defect 4) and morphs into the GNSS header;
+   CadastraAI layers appear in the order the workbench builds them; Depth Wizard height map sweeps in once, opens on
+   hover with a pointer; label overlap fixed (defect 3).
+4. Reveals: hidden only after `RevealObserver` runs (`html.reveal-ready`); the 3 s failsafe that pre-revealed
+   everything is gone; arming disables transitions for two frames; reduced motion marks everything in at once.
+5. Mission viewer: first recording passed from the server, so no 465 px growth after load. Back navigation had landed
+   465 px past the project (3,474 → 3,939); it now returns to 3,482 → 3,482. Previous recording stays on screen while
+   the next loads. Legend moved under the plot on phones (defect 5). Mode badge text contrast fixed.
+6. Wording: "Missed in 0 of 10 runs" → "Passed 0 of 10 simulated trials" (defect 2); the conditions figure defines
+   "met" as all ten trials; CadastraAI and Depth Wizard figures say outputs are precomputed and no model runs in the
+   browser. Duplicate "not flown" removed from case-study summaries, footer and homepage ledger; it stays in each
+   header's Evidence cell, captions of SITL evidence, and the limits chapters.
+7. Type: kickers, header captions and prose numbers moved from Plex Mono to Plex Sans (`.num`); mono kept for values,
+   units, timestamps and source lines.
+8. GNSS case study: header chart (was an empty half), a four-step plain explanation (measure, estimate, grade, act)
+   built only from claims already on the page, and readable chart labels at header width.
+9. Pre-existing accessibility failures fixed: chapter-number contrast (`opacity-70`) on all case studies; focusable
+   decision-record `<pre>` on phones. Hydration warning from the head script's `html.js` class silenced with
+   `suppressHydrationWarning` on `<html>`.
+
+**Measured** (production build, `next start`, Chrome 14x via playwright-core)
+- `tsc`, `eslint` clean; `npm run test:data` 8/8; build 21 routes.
+- Interaction script, 19/19: hero path progress 0 → 0.51 at 1.8 s → 1; reveals below the fold still waiting after 5 s;
+  0 animation frames at rest; all 8 reveals fire on scroll; mission viewer advances in view; view transition starts on
+  a project click; case study opens at the top; Back restores position; click/Back/Forward lands correctly with one
+  `h1`; direct entry renders; 0 console errors; reduced motion shows every reveal and the finished hero at load; on a
+  375 px touch viewport the Depth Wizard sweep runs from 100 % to 50 % when scrolled into view.
+- axe-core 4 (WCAG 2 A/AA, 2.1 AA, best practice) on 7 routes at 1440 and 375 px: 0 violations (V2 baseline: chapter
+  numbers on 4 routes, `<pre>` on 1).
+- Horizontal overflow: 0 on 6 routes at 320, 375, 390, 430, 768, 1024, 1440 and 1920 px.
+- LCP/CLS, 412 × 823 at DPR 2.625, 4× CPU, 150 ms RTT, 1.6 Mbps down, cache off, median of 5, same machine, baseline
+  built from `cf90946`: `/` 872 → 804 ms, CLS 0 → 0.009; `/work/gnss-denied-navigation` 964 → 828 ms, CLS 0 → 0.007;
+  `/work/dronecore` 848 → 896 ms, CLS 0.014 both. Home transfer 363 → 367 kB (JS 198 → 199 kB). The new CLS is a 24 px
+  rewrap when Plex Sans replaces its fallback at about 330–560 ms; left as is.
+  These throttling settings are milder than the DevTools "Slow 4G" preset used in pass 4, so the numbers are not
+  comparable with pass 4's 2.0 s.
+
+**Not done**: Safari/WebKit and Firefox, real iOS or Android devices, a screen reader, INP (no field data; no long
+tasks were measured either).
+
+**Resume PDF** (`public/Manan_Garg_Resume.pdf`, v14): flexible duration and Depth Wizard 1.68 m vs 4.43 m are
+correct. Two CadastraAI figures have no entry in `PROJECT_FACTS.md`: "parcel F-score 0.49 to 0.61" and "land-cover
+mIoU 0.67". Not changed; for Manan to source or remove.
+
 ## Pass 4 — 2026-12-10: production-readiness audit
 
 **Checks:** `tsc` clean, `eslint` clean, `npm run test:data` 8/8, `npm run build` 21 routes, `npm audit` 0
