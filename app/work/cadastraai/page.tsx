@@ -80,9 +80,9 @@ export default function CadastraPage() {
       slug="cadastraai"
       kicker="Geospatial computer vision · Team ELAVI · Aug – Dec 2026"
       title="CadastraAI"
-      dek="Drone orthoimagery to building footprints, land use and parcel polygons for cadastral mapping. My part was the segmentation study: scoring the hackathon models on held-out test sets for the first time, and training better ones under the same test rules."
+      dek="Drone orthoimagery to building footprints, land use and parcel polygons for cadastral mapping. I built the workbench’s frontend, worked on the backend integration with two teammates, and ran the study that improved the segmentation models."
       facts={[
-        { k: 'Role', v: 'Study design, training, evaluation' },
+        { k: 'Role', v: 'Frontend, integration, model study' },
         { k: 'Team', v: 'ELAVI; course study with Panav Gupta' },
         { k: 'Hackathon', v: 'SIH 2026, PS 26012: Rank 1, college round' },
         { k: 'Evidence', v: 'Held-out test sets' },
@@ -98,7 +98,7 @@ export default function CadastraPage() {
           <span className="t-data">{CADASTRA.uavid.e4.toFixed(3)}</span>.
         </>,
         <>A model with 2.5× the parameters (E6) did not beat the smaller one. The comparisons below use the saved masks, including crops where E4 makes more false positives.</>,
-        <>Teammates built the Web-GIS workbench and the Indian roof model; I trained the finale models and wrote the study and report.</>,
+        <>I built the workbench frontend and worked on backend integration with two teammates; the Indian roof and parcel models are teammates’ work.</>,
       ]}
       chapters={CHAPTERS}
       media={
@@ -117,7 +117,7 @@ export default function CadastraPage() {
         <P>
           Smart India Hackathon 2026 problem 26012 asked for automated parcel mapping and cadastral feature extraction from drone imagery.
           Team ELAVI’s system takes a surveyor’s orthoimage, segments buildings, roads and land cover, builds parcel polygons, flags
-          encroachments and opens the result in a Web-GIS workbench for review and export. It ranked first in the college round.
+          encroachments and opens the result in a Web-GIS workbench for review and export. I built that workbench’s frontend and worked on the backend integration with two teammates. It ranked first in the college round.
         </P>
         <P>
           The hackathon’s segmentation models had never been scored on a held-out test set. In the AI and ML course that followed, I
@@ -170,7 +170,7 @@ export default function CadastraPage() {
       <Chapter id="system" n={5} title="The team’s workbench">
         <P>
           For context, the system the models feed. These screenshots are from Team ELAVI’s workbench on a Singh Nagar, Vijayawada
-          orthoimage at 2.9 cm per pixel. The workbench, roof model and parcel model are teammates’ work.
+          orthoimage at 2.9 cm per pixel. I built the frontend and worked on the backend integration with two teammates; the roof and parcel models are teammates’ work.
         </P>
         <div className="grid sm:grid-cols-3 gap-4">
           {[

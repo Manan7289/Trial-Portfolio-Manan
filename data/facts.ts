@@ -26,7 +26,7 @@ export const EVIDENCE: { name: string; cells: Partial<Record<Tier, string>>; not
 ];
 
 export const DRONECORE = {
-  tests: { passed: 2612, display: '2,600+', commit: '6542e16', measured: '2026-12-07', source: 'dronecore results/baseline_p0.md' },
+  tests: { passed: 2803, display: '2,800+', commit: '42c9d91', measured: '2026-12-09', source: 'dronecore docs/research/48-implementation-plan.md (checks at 42c9d91, default branch)' },
   sitlDemos: { value: '48/48', detail: '8 demonstrations × 2 autopilots × 3 runs', commit: '37c5c0f', signed: '2026-12-03' },
   safetyCases: { value: '17/17', source: 'results/sitl_safety.md' },
   trackingRms: { value: '0.40 m RMS', detail: 'setpoint following at 3 m/s in SITL', source: 'dronecore README' },

@@ -43,7 +43,7 @@ export default function DepthPage() {
       title="Depth Wizard"
       dek="Above-ground height from a single satellite image. Depth Anything V2, fine-tuned on GAMUS and scored against LiDAR, feeds a surface model and a 3D viewer."
       facts={[
-        { k: 'Role', v: 'Training, evaluation, app' },
+        { k: 'Team', v: 'Two; both across the whole pipeline' },
         { k: 'Problem', v: 'SIH26175 (ISRO / SAC)' },
         { k: 'Test set', v: 'GAMUS, 2,861 tiles' },
         { k: 'Evidence', v: 'Held-out test split and LiDAR' },
@@ -78,7 +78,7 @@ export default function DepthPage() {
         <P>
           Problem SIH26175 asked for a digital surface model, the height of everything on the ground, from a single satellite image.
           Stereo pairs and LiDAR give that directly but are expensive or unavailable for most places; one image is what usually exists.
-          Height from one view is ambiguous, so the useful question is how much a learned model gets right, and where it fails.
+          Height from one view is ambiguous, so the useful question is how much a learned model gets right, and where it fails. I built it with one teammate; we both worked across the whole program and improved each other’s parts.
         </P>
       </Chapter>
 

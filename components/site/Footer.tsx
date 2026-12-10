@@ -34,7 +34,7 @@ export default function Footer() {
           <p className="t-label mb-3">Elsewhere</p>
           <ul className="space-y-2 t-small">
             <li>
-              <a className="link-quiet link" href={`mailto:${EMAIL}`}>
+              <a className="link-quiet link break-all" href={`mailto:${EMAIL}`}>
                 {EMAIL.toLowerCase()}
               </a>
             </li>

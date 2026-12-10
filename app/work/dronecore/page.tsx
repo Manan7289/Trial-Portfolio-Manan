@@ -83,13 +83,13 @@ const LIMITS = [
   'Airframe parameters are estimates, not identified from flight logs.',
   'GNSS-denied navigation has run on recorded data, SITL and rendered images, never on a real aircraft’s cameras and IMU.',
   'In the twin, the navigation filter reads the world’s exact elevation model, so terrain results are optimistic until doc 49 is measured.',
-  'Python throughout; the onboard loop takes about 22 % of one laptop core against a 10 % target, and has not been timed on a companion computer.',
+  'Python throughout. The fast onboard loop’s median is 6.5–6.9 % of one laptop core against a 10 % bound, but its 95th percentile went over 10 % in two of three runs, and it has not been timed on a companion computer.',
 ];
 
 const NEXT = [
   'Give the filter a realistically wrong elevation model and re-measure (doc 49, in progress).',
   'Fix the open GNSS-denied misses: cold start over hills, water in wind, bad map fixes.',
-  'Bring the onboard loop under 10 % of a core, then time it on a Raspberry Pi 5.',
+  'Bring the onboard loop’s worst case under 10 % of a core, then time it on a Raspberry Pi 5.',
   'Bench test on a real Pixhawk with propellers off, using the staged field programme already in the code.',
   'Tethered hop, then short line flights, each gated by a signed record of the stage before.',
 ];

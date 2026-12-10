@@ -132,9 +132,8 @@ export default function SelectedWork() {
             </h3>
             <p className="t-body mt-4">{cad.line}</p>
             <p className="t-small mt-4 text-ink-2">
-              I designed and ran the segmentation study that re-scored the hackathon models against new ones, and trained the finale
-              models; teammates built the workbench and the roof model. Smart India Hackathon 2026, problem 26012: Rank 1 in the college
-              round.
+              I built the frontend, worked on the backend integration with two teammates, and ran the study that improved the
+              segmentation models. Smart India Hackathon 2026, problem 26012: Rank 1 in the college round.
             </p>
             <ul className="mt-6 t-small text-ink-2 space-y-1.5">
               <li>
