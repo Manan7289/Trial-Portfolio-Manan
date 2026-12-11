@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import localFont from 'next/font/local';
-import Experience, { ThreeToggle } from '@/components/v4/Experience';
+import Experience, { ViewOptions } from '@/components/v4/Experience';
 import Rail from '@/components/v4/Rail';
 import { CADASTRA, DRONECORE, EUROC, DEPTH } from '@/data/facts';
 import { PROJECTS } from '@/data/projects';
@@ -46,7 +46,7 @@ export default function Home() {
       <script
         dangerouslySetInnerHTML={{
           __html:
-            "try{if(localStorage.getItem('v4-3d')!=='off'&&'WebGL2RenderingContext' in window)document.documentElement.dataset.v4='3d'}catch(e){}",
+            "try{var m=localStorage.getItem('v4-motion');document.documentElement.dataset.v4Motion=(m==='reduced'||(m!=='full'&&matchMedia('(prefers-reduced-motion: reduce)').matches))?'reduced':'full';if(localStorage.getItem('v4-3d')!=='off'&&'WebGL2RenderingContext' in window)document.documentElement.dataset.v4='3d'}catch(e){}",
         }}
       />
       <header className="v4-bar">
@@ -60,7 +60,7 @@ export default function Home() {
           </a>
           <a href={RESUME_PDF}>Résumé</a>
           <a href="#contact">Contact</a>
-          <ThreeToggle />
+          <ViewOptions />
         </nav>
       </header>
 
@@ -116,26 +116,29 @@ export default function Home() {
       <section data-chapter="dronecore" id="dronecore" className="v4-flight" aria-labelledby="v4-dc">
         <div className="v4-sticky">
           <div className="v4-panel">
-            <p className="v4-count">01 / 04</p>
-            <h2 id="v4-dc" className="v4-h2">
-              dronecore
-            </h2>
-            <p className="v4-line">{dronecore.line}</p>
-            <p className="v4-result">
-              {DRONECORE.sitlDemos.value} SITL demonstrations passed <span>({DRONECORE.sitlDemos.detail})</span>
-            </p>
-            <Link href="/work/dronecore" className="v4-link v4-arrow">
-              Case study and mission viewer
-            </Link>
-            <p className="v4-readout" aria-hidden>
-              <span id="v4-clock">T+000 s</span>
-              <span>
-                alt <span id="v4-alt">0.0 m</span>
-              </span>
-              <span>
-                state <span id="v4-mode">PREFLIGHT</span>
-              </span>
-            </p>
+            <div className="v4-copy">
+              <p className="v4-count">01 / 04</p>
+              <h2 id="v4-dc" className="v4-h2">
+                dronecore
+              </h2>
+              <p className="v4-line">{dronecore.line}</p>
+              <p className="v4-result">
+                {DRONECORE.sitlDemos.value} SITL demonstrations passed <span>({DRONECORE.sitlDemos.detail})</span>
+              </p>
+              <Link href="/work/dronecore" className="v4-link v4-arrow">
+                Case study and mission viewer
+              </Link>
+              <p className="v4-readout" aria-hidden>
+                <span id="v4-clock">T+000 s</span>
+                <span>
+                  alt <span id="v4-alt">0.0 m</span>
+                </span>
+                <span>
+                  state <span id="v4-mode">PREFLIGHT</span>
+                </span>
+              </p>
+            </div>
+            <div className="v4-scene-slot" aria-hidden />
             <p className="v4-caption">
               Recorded run: ArduCopter {MISSION.firmware} in SITL, pad {PAD_FIRST} is blocked and dronecore diverts to{' '}
               {PAD_NEXT} (run {MISSION.run}, commit {prov.commit}). The copper line is the simulator’s truth. The
@@ -155,21 +158,24 @@ export default function Home() {
       <section data-chapter="gnss" id="gnss" className="v4-chapter" aria-labelledby="v4-gn">
         <div className="v4-sticky">
           <div className="v4-panel">
-            <p className="v4-count">02 / 04</p>
-            <h2 id="v4-gn" className="v4-h2">
-              {gnss.title}
-            </h2>
-            <p className="v4-line">{gnss.line}</p>
-            <p className="v4-result">
-              A 1 km leg with GNSS off, in ArduCopter SITL: met its three limits in 2 of 2 trials{' '}
-              <span>(worst navigation error 9.06 m)</span>
-            </p>
-            <p className="v4-result-2">
-              EuRoC trajectory error {eurocLo}–{eurocHi} m RMSE <span>(recorded data, 3 sequences)</span>
-            </p>
-            <Link href={`/work/${gnss.slug}`} className="v4-link v4-arrow">
-              Case study
-            </Link>
+            <div className="v4-copy">
+              <p className="v4-count">02 / 04</p>
+              <h2 id="v4-gn" className="v4-h2">
+                {gnss.title}
+              </h2>
+              <p className="v4-line">{gnss.line}</p>
+              <p className="v4-result">
+                A 1 km leg with GNSS off, in ArduCopter SITL: met its three limits in 2 of 2 trials{' '}
+                <span>(worst navigation error 9.06 m)</span>
+              </p>
+              <p className="v4-result-2">
+                EuRoC trajectory error {eurocLo}–{eurocHi} m RMSE <span>(recorded data, 3 sequences)</span>
+              </p>
+              <Link href={`/work/${gnss.slug}`} className="v4-link v4-arrow">
+                Case study
+              </Link>
+            </div>
+            <div className="v4-scene-slot" aria-hidden />
             <p className="v4-caption">
               Trial 1 of doc 45: out 500 m and back at 100 m, GNSS off, drawn on the model’s plateau. Along the plateau is
               position on the leg, across it is time. The pale band is the filter’s own 3σ bound, the copper band its actual error against the
@@ -190,24 +196,27 @@ export default function Home() {
       <section data-chapter="cadastraai" id="cadastraai" className="v4-chapter" aria-labelledby="v4-ca">
         <div className="v4-sticky">
           <div className="v4-panel">
-            <p className="v4-count">03 / 04</p>
-            <h2 id="v4-ca" className="v4-h2">
-              {cad.title}
-            </h2>
-            <p className="v4-line">{cad.line} I built the workbench; the roof and parcel models are my teammates’.</p>
-            <p className="v4-result">
-              Inria building IoU {CADASTRA.inria.e1tta.toFixed(3)} → {CADASTRA.inria.e5tta.toFixed(3)}{' '}
-              <span>
-                (my segmentation study, {CADASTRA.inria.tiles} held-out tiles, both with test-time augmentation and a
-                tuned threshold)
-              </span>
-            </p>
-            <p className="v4-result-2">
-              Smart India Hackathon 2026, college round: Rank 1 <span>(Team ELAVI)</span>
-            </p>
-            <Link href={`/work/${cad.slug}`} className="v4-link v4-arrow">
-              Case study
-            </Link>
+            <div className="v4-copy">
+              <p className="v4-count">03 / 04</p>
+              <h2 id="v4-ca" className="v4-h2">
+                {cad.title}
+              </h2>
+              <p className="v4-line">{cad.line} I built the workbench; the roof and parcel models are my teammates’.</p>
+              <p className="v4-result">
+                Inria building IoU {CADASTRA.inria.e1tta.toFixed(3)} → {CADASTRA.inria.e5tta.toFixed(3)}{' '}
+                <span>
+                  (my segmentation study, {CADASTRA.inria.tiles} held-out tiles, both with test-time augmentation and a
+                  tuned threshold)
+                </span>
+              </p>
+              <p className="v4-result-2">
+                Smart India Hackathon 2026, college round: Rank 1 <span>(Team ELAVI)</span>
+              </p>
+              <Link href={`/work/${cad.slug}`} className="v4-link v4-arrow">
+                Case study
+              </Link>
+            </div>
+            <div className="v4-scene-slot" aria-hidden />
             <p className="v4-caption">
               The team’s workbench on drone orthoimagery of Singh Nagar, Vijayawada (OpenAerialMap, 2.9 cm): roofs, land
               cover, then parcels. The roof and parcel models are teammates’ work. The IoU above is from my study on the
@@ -224,20 +233,23 @@ export default function Home() {
       <section data-chapter="depth" id="depth-wizard" className="v4-chapter" aria-labelledby="v4-dw">
         <div className="v4-sticky">
           <div className="v4-panel">
-            <p className="v4-count">04 / 04</p>
-            <h2 id="v4-dw" className="v4-h2">
-              {depth.title}
-            </h2>
-            <p className="v4-line">{depth.line} Built with one teammate.</p>
-            <p className="v4-result">
-              MAE {DEPTH.headline.mae} m{' '}
-              <span>
-                on the GAMUS test split (2,861 tiles; predicting 0 m everywhere scores {DEPTH.baselines[0].mae} m)
-              </span>
-            </p>
-            <Link href={`/work/${depth.slug}`} className="v4-link v4-arrow">
-              Case study
-            </Link>
+            <div className="v4-copy">
+              <p className="v4-count">04 / 04</p>
+              <h2 id="v4-dw" className="v4-h2">
+                {depth.title}
+              </h2>
+              <p className="v4-line">{depth.line} Built with one teammate.</p>
+              <p className="v4-result">
+                MAE {DEPTH.headline.mae} m{' '}
+                <span>
+                  on the GAMUS test split (2,861 tiles; predicting 0 m everywhere scores {DEPTH.baselines[0].mae} m)
+                </span>
+              </p>
+              <Link href={`/work/${depth.slug}`} className="v4-link v4-arrow">
+                Case study
+              </Link>
+            </div>
+            <div className="v4-scene-slot" aria-hidden />
             <p className="v4-caption">
               GAMUS test tile PHL_4529 (Philadelphia, 338 m across), on the plateau, draped on its heights: first the LiDAR truth, then
               the model’s prediction, from a later run (v4_gamus_only, test MAE 1.79 m). Heights are at true scale.

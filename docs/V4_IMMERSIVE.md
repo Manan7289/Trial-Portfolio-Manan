@@ -1,5 +1,7 @@
 # V4: "Autonomous Worlds", immersive homepage prototype
 
+For the independent review of deployed commit `4f71ef7`, see the [V4.1 rendering audit](v4-audit/README.md) for browser evidence and matched-resolution measurements.
+
 Built on branch `portfolio-v4-immersive`, reviewed at `/v4`, and since 11 Dec 2026 the homepage at `/` (`app/page.tsx`,
 styles in `app/home.css`; `/v4` redirects to `/`). The v2.1 homepage sections in `components/home/` are no longer
 rendered but are kept. Case studies are unchanged.

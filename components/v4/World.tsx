@@ -3,16 +3,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
 import SiteModel from './SiteModel';
 import FlightPath from './FlightPath';
 import { CENTER } from './terrain';
-import { STATE, fill, key, readMarks, settled, type Stops } from './state';
-import Stage, { CAD_SIZE, DEPTH_SIZE, DEPTH_TOP, GNSS_LEG, STAGE } from './Stage';
+import { showStillAfterError } from './mode';
+import { INITIAL, STATE, fill, key, readMarks, settled, type Stops } from './state';
+import Stage, { CAD_SIZE, DEPTH_SIZE, DEPTH_TOP, GNSS_LEG, G_LEN, G_WID, STAGE } from './Stage';
 import { LANDING, MISSION, PAD_FIRST, PAD_NEXT, PAD_POS, T_RECOVERY, ALT_AT_RECOVERY, posAt } from './mission';
 import { indexAt } from '@/lib/mission';
-
-gsap.registerPlugin(useGSAP);
 
 // development only: lets a test script read the animation state
 if (process.env.NODE_ENV !== 'production' && typeof window !== 'undefined')
@@ -52,7 +50,29 @@ const TGT = [
   V(C.x + 20, -12, C.z - 10),
 ];
 
-function CameraRig() {
+// Project the footprint once at each chapter's authored camera key. Sizes are in units of
+// viewport height at the base lens. The live camera blends these framings during its hand-offs.
+function footprint(key: number, width: number, depth: number) {
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 2, 9000);
+  camera.position.copy(POS[key]);
+  camera.lookAt(TGT[key]);
+  camera.updateMatrixWorld();
+  const bounds = new THREE.Box2();
+  for (const dx of [-0.5, 0.5]) {
+    for (const dz of [-0.5, 0.5]) {
+      const point = V(P.x + dx * width, 0, P.z + dz * depth).project(camera);
+      bounds.expandByPoint(new THREE.Vector2(point.x, point.y));
+    }
+  }
+  return { width: (bounds.max.x - bounds.min.x) / 2, height: (bounds.max.y - bounds.min.y) / 2,
+    centerY: (bounds.max.y + bounds.min.y) / 4 };
+}
+
+const exhibits = [null, footprint(4, G_WID + 12, G_LEN + 18), footprint(5, CAD_SIZE.w, CAD_SIZE.h),
+  footprint(6, DEPTH_SIZE, DEPTH_SIZE)];
+const closeLens = Math.tan(20 * Math.PI / 180) / Math.tan(FOV * Math.PI / 360);
+
+function CameraRig({ reduced }: { reduced: boolean }) {
   const curves = useMemo(
     () => ({
       pos: new THREE.CatmullRomCurve3(POS, false, 'centripetal'),
@@ -78,8 +98,11 @@ function CameraRig() {
 
   useEffect(() => {
     const fine = window.matchMedia('(pointer: fine)').matches;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!fine || still) return;
+    if (reduced || !fine) {
+      Object.assign(pointer.current, { x: 0, y: 0, sx: 0, sy: 0 });
+      invalidate();
+      return;
+    }
     const onMove = (e: PointerEvent) => {
       pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = (e.clientY / window.innerHeight) * 2 - 1;
@@ -87,6 +110,32 @@ function CameraRig() {
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => window.removeEventListener('pointermove', onMove);
+  }, [invalidate, reduced]);
+
+  // Measure the mobile space between prose and provenance when it changes. Scroll reads no layout.
+  const slots = useRef<{ start: number; end: number; pin: number; center: number; height: number }[]>([]);
+  useLayoutEffect(() => {
+    const elements = Array.from(document.querySelectorAll<HTMLElement>('.v4-scene-slot'));
+    const measure = () => {
+      slots.current = elements.map(el => {
+        const sticky = el.closest<HTMLElement>('.v4-sticky')!;
+        const section = sticky.parentElement!.getBoundingClientRect();
+        // On short screens the reader can scroll through the copy before the panel pins.
+        sticky.style.setProperty('--v4-panel-height', sticky.offsetHeight + 'px');
+        const pin = parseFloat(getComputedStyle(sticky).top) || 0;
+        return { start: section.top + scrollY, end: section.bottom + scrollY - sticky.offsetHeight,
+          pin, center: el.offsetTop + el.offsetHeight / 2, height: el.offsetHeight };
+      });
+      invalidate();
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const el of elements) {
+      observer.observe(el);
+      observer.observe(el.closest<HTMLElement>('.v4-sticky')!);
+      observer.observe(el.previousElementSibling!);
+    }
+    return () => observer.disconnect();
   }, [invalidate]);
 
   useFrame(({ camera, size }, dt) => {
@@ -101,12 +150,8 @@ function CameraRig() {
     // back instead would push the model into the fog), and bring the follow camera in by the same factor
     const portrait = size.width < size.height;
     const wide = portrait ? Math.min(2, 0.85 / (size.width / size.height)) : 1;
-    const fov = (2 * Math.atan(Math.tan((FOV * Math.PI) / 360) * wide) * 180) / Math.PI;
-    if (Math.abs(cam.fov - fov) > 0.01) {
-      cam.fov = fov;
-      cam.updateProjectionMatrix();
-    }
-    const k = portrait ? 1.7 / wide : 1;
+    const flightLens = 1 + S.follow * (closeLens - 1);
+    const k = (portrait ? 1.7 / wide : 1) / flightLens;
     v.fp.set(v.d[0] + Math.sin(S.orbit) * S.dist * k, v.d[1] + S.lift * k, v.d[2] + Math.cos(S.orbit) * S.dist * k);
     v.ft.set(v.d[0], v.d[1] + 0.2, v.d[2]);
     const w = S.follow * S.follow * (3 - 2 * S.follow); // smoothstep: hold the subject longer at each hand-off
@@ -131,8 +176,38 @@ function CameraRig() {
     // lens shift: the hero puts the model beside the text (right on wide screens, lower on tall ones); on tall
     // screens the flight chapter's text sits on the top half, so the followed aircraft is framed lower too
     const f = S.film;
-    const down = portrait ? 0.16 * Math.abs(f) + 0.2 * w : 0;
-    if (Math.abs(f) > 0.001 || down > 0.001) {
+    let down = portrait ? 0.16 * Math.abs(f) + 0.2 * w : 0;
+    let lens = wide * flightLens;
+    if (slots.current[0]?.height) {
+      // Each exhibit has a different footprint. Fit it into its own measured opening.
+      // Blend adjacent framings on the same keys as the camera, including in reverse.
+      const baseLens = lens;
+      let shift = 0;
+      let total = 0;
+      for (let i = 0; i < slots.current.length; i++) {
+        const weight = i === 0
+          ? Math.max(w, (1 - S.follow) * Math.max(0, 1 - Math.abs(S.camU - key(3)) * 7))
+          : Math.max(0, 1 - Math.abs(S.focus - i));
+        if (!weight) continue;
+        const slot = slots.current[i];
+        const top = reduced ? slot.pin : Math.min(Math.max(slot.start - scrollY, slot.pin), slot.end - scrollY);
+        const subject = exhibits[i];
+        // Leave room above the geometry for its projected annotation.
+        const fit = subject ? Math.max(baseLens, subject.height * size.height / Math.max(1, slot.height - 44),
+          subject.width * size.height / Math.max(1, size.width - 24)) : baseLens;
+        const center = (top + slot.center + (subject ? 12 : 0)) / size.height - 0.5;
+        shift += weight * (center + (subject?.centerY ?? 0) / fit);
+        lens += weight * (fit - baseLens);
+        total += weight;
+      }
+      down = down * Math.max(0, 1 - total) + shift;
+    }
+    const fov = 2 * Math.atan(Math.tan(FOV * Math.PI / 360) * lens) * 180 / Math.PI;
+    if (Math.abs(cam.fov - fov) > 0.001) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
+    if (Math.abs(f) > 0.001 || Math.abs(down) > 0.001) {
       const W = size.width;
       const H = size.height;
       cam.setViewOffset(W, H, portrait ? 0 : -0.24 * W * f, -down * H, W, H);
@@ -143,96 +218,78 @@ function CameraRig() {
   return null;
 }
 
-/**
- * R3F's demand loop stops after each render, and a GSAP update restarts it only for the following frame, so a
- * tween that calls invalidate() alone renders every other frame. While a tween runs, the frame itself asks for
- * the next one. `holdUntil` is the time the last running tween ends.
- */
-let holdUntil = 0;
-const hold = (ms: number) => {
-  holdUntil = Math.max(holdUntil, performance.now() + ms);
-};
-
-/** Scroll progress of the document, 0 at the top and 1 at the bottom. */
-function scrollProgress() {
-  const max = document.documentElement.scrollHeight - window.innerHeight;
-  return max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-}
-
-/**
- * Owns the timeline: one paused GSAP timeline, scrubbed from native scroll by a damped tween of its progress
- * (the same 0.9 s smoothing ScrollTrigger's scrub gave), plus the intro build. No ScrollTrigger: its always-on
- * rAF loop kept the page drawing 60 frames a second while idle. GSAP's own ticker sleeps when nothing tweens.
- */
-function Driver() {
+/** The demand loop owns both the scrub and the intro. The paused timeline only samples choreography. */
+function Driver({ reduced }: { reduced: boolean }) {
   const invalidate = useThree((s) => s.invalidate);
-  useGSAP(() => {
-    let tl: gsap.core.Timeline | null = null;
-    let seek: ((v: number) => void) | null = null;
-    let stops: Stops = [];
-    // reduced motion: no scroll-linked camera travel; each chapter shows one settled view, changed in one step
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const lead = () => (window.innerHeight * 0.35) / Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const target = () => (still ? settled(stops, scrollProgress(), lead()) : scrollProgress());
-    const make = () => {
-      tl?.kill();
-      tl = gsap.timeline({ paused: true, onUpdate: () => invalidate() });
-      stops = fill(tl as never, readMarks());
-      tl.progress(target());
-      seek = still
-        ? (v: number) => {
-            if (tl && tl.progress() !== v) tl.progress(v);
-          }
-        : gsap.quickTo(tl, 'progress', {
-            duration: 1.1,
-            ease: 'power3.out',
-          });
+  const tick = useRef<((now: number) => void) | null>(null);
+  const visited = useRef(false);
+  useLayoutEffect(() => {
+    let timeline: gsap.core.Timeline;
+    let stops: Stops;
+    let extent = 1;
+    let from = 0;
+    let to = 0;
+    let started = 0;
+    const enter = performance.now();
+    let intro = !visited.current && !reduced && window.scrollY < 40;
+    visited.current = true;
+    const target = () => {
+      const progress = Math.min(1, Math.max(0, window.scrollY / extent));
+      return reduced ? settled(stops, progress, (innerHeight * 0.5) / extent) : progress;
+    };
+    const rebuild = () => {
+      timeline?.kill();
+      const build = intro ? STATE.build : 1;
+      Object.assign(STATE, INITIAL, { build });
+      extent = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      timeline = gsap.timeline({ paused: true, defaults: { immediateRender: false } });
+      stops = fill(timeline, readMarks());
+      from = to = target();
+      timeline.progress(to);
       invalidate();
     };
-    make();
+    const ease = gsap.parseEase('power3.out');
+    const progressAt = (now: number) => {
+      if (reduced || from === to || now >= started + 1100) return to;
+      return from + (to - from) * ease((now - started) / 1100);
+    };
     const onScroll = () => {
-      if (!still) hold(1200);
-      seek?.(target());
+      const next = target();
+      if (to === next) return;
+      // Sample the previous segment at event time. A scroll event can precede every
+      // useFrame callback, so reading the last painted value here would starve the scrub.
+      const now = performance.now();
+      from = progressAt(now);
+      to = next;
+      started = now;
+      invalidate();
     };
+    const stack = gsap.parseEase('power2.inOut');
+    tick.current = now => {
+      const progress = progressAt(now);
+      timeline.progress(progress);
+      if (intro) {
+        const t = Math.max(0, Math.min(1, (now - enter - 150) / 2800));
+        STATE.build = stack(t);
+        intro = t < 1;
+      }
+      if (intro || progress !== to) invalidate();
+    };
+    STATE.build = intro ? 0 : 1;
+    rebuild();
+    const observer = new ResizeObserver(rebuild);
+    observer.observe(document.body);
+    window.addEventListener('resize', rebuild);
     window.addEventListener('scroll', onScroll, { passive: true });
-    let timer = 0;
-    const onResize = () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(make, 250);
-    };
-    window.addEventListener('resize', onResize);
-    // chapter heights change when the 3D layout class lands or fonts swap: re-read the marks then too
-    const ro = new ResizeObserver(onResize);
-    ro.observe(document.body);
-
-    // intro: the terraces stack up, unless the page opened part-way down
-    if (window.scrollY > 40 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) STATE.build = 1;
-    else {
-      hold(3100);
-      gsap.fromTo(
-        STATE,
-        { build: 0 },
-        {
-          build: 1,
-          duration: 2.8,
-          delay: 0.15,
-          ease: 'power2.inOut',
-          onUpdate: () => invalidate(),
-        },
-      );
-    }
-
     return () => {
-      ro.disconnect();
+      observer.disconnect();
+      window.removeEventListener('resize', rebuild);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onResize);
-      clearTimeout(timer);
-      tl?.kill();
+      timeline.kill();
+      tick.current = null;
     };
-  });
-  useFrame(() => {
-    if (performance.now() < holdUntil) invalidate();
-  });
+  }, [invalidate, reduced]);
+  useFrame(() => tick.current?.(performance.now()), -2);
   return null;
 }
 
@@ -248,23 +305,10 @@ function applyFog(scene: THREE.Scene) {
  * The only shadow caster that moves is the terrain while its layers stack up; the light is fixed. So the shadow map
  * is drawn while `build` changes and then kept, instead of re-rendering the 2048 px depth pass every frame.
  */
-const shadowSeen: { gl: THREE.WebGLRenderer | null; build: number; size: string } = { gl: null, build: -1, size: '' };
-function freezeShadows(gl: THREE.WebGLRenderer, w: number, h: number) {
-  gl.shadowMap.autoUpdate = false;
-  const size = `${w}x${h}`;
-  // while the terraces stack up, redraw the shadow every 2.5 % of the build rather than every frame
-  const moved = Math.abs(STATE.build - shadowSeen.build) > 0.025 || (STATE.build === 1 && shadowSeen.build !== 1);
-  if (gl !== shadowSeen.gl || moved || size !== shadowSeen.size) {
-    shadowSeen.gl = gl;
-    shadowSeen.build = STATE.build;
-    shadowSeen.size = size;
-    gl.shadowMap.needsUpdate = true;
-  }
-}
-
 function Atmosphere() {
   const scene = useThree((s) => s.scene);
   const light = useRef<THREE.DirectionalLight>(null);
+  const shadowBuild = useRef(-1);
   useLayoutEffect(() => {
     const l = light.current;
     if (!l) return;
@@ -279,9 +323,14 @@ function Atmosphere() {
     () => ({ day: new THREE.Color('#fff3e2'), dusk: new THREE.Color('#ffcf9e'), sky: new THREE.Color('#f3f4f2'), skyDusk: new THREE.Color('#e9e6f0') }),
     [],
   );
-  useFrame(({ gl, size }) => {
+  useFrame(({ gl }) => {
     applyFog(scene);
-    freezeShadows(gl, size.width, size.height);
+    gl.shadowMap.autoUpdate = false;
+    const build = STATE.build;
+    if (Math.abs(build - shadowBuild.current) > 0.025 || (build === 1 && shadowBuild.current !== 1)) {
+      shadowBuild.current = build;
+      gl.shadowMap.needsUpdate = true;
+    }
     // lighting follows the chapter: a flatter, brighter fill while the model is a map; a lower, warmer key at the close
     const l = light.current;
     const h = hemi.current;
@@ -299,11 +348,7 @@ function Atmosphere() {
   return (
     <>
       <fog attach="fog" args={[FOG, 900, 2600]} />
-      {/* the sky is a dome, not tone-mapped: three applies fog after tone mapping, so both resolve to exactly the page colour */}
-      <mesh renderOrder={-10}>
-        <sphereGeometry args={[4200, 24, 12]} />
-        <meshBasicMaterial color={FOG} side={THREE.BackSide} fog={false} depthWrite={false} toneMapped={false} />
-      </mesh>
+      <color attach="background" args={[FOG]} />
       <hemisphereLight ref={hemi} args={['#f3f4f2', '#cfcac0', 1.55]} />
       <directionalLight
         ref={light}
@@ -327,9 +372,6 @@ function Atmosphere() {
 
 const REC_POS = posAt(T_RECOVERY);
 
-/** Label widths, read once each (labels hold static text). */
-const widths = new WeakMap<HTMLElement, number>();
-
 const STAGE_LABELS = ['g0', 'gR', 'k0', 'k1', 'k2', 'dT', 'dP'];
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -346,7 +388,7 @@ function stageAnchors(): Record<string, [number, number, number, number]> {
   const cad = on(2) * clamp01(S.cadReveal * 1.5 - 0.5) * (1 - S.depthReveal);
   return {
     g0: [g.start[0], g.start[1], g.start[2], g.ready && S.gnssT > 0.02 ? on(1) * S.gnssOn : 0],
-    gR: [g.request[0], g.request[1], g.request[2], g.ready && S.gnssT > 0.88 ? on(1) * S.gnssOn : 0],
+    gR: [g.request[0], g.request[1], g.request[2], g.ready && S.gnssT >= g.requestProgress ? on(1) * S.gnssOn : 0],
     k0: [kx, 0.3, kz, cad * clamp01(1 - S.cadStep * 2)],
     k1: [kx, 0.3, kz, cad * clamp01(1 - Math.abs(S.cadStep - 1) * 2)],
     k2: [kx, 0.3, kz, cad * clamp01((S.cadStep - 1.5) * 2)],
@@ -360,10 +402,19 @@ function Labels() {
   const v = useMemo(() => new THREE.Vector3(), []);
   const d = useMemo(() => [0, 0, 0] as [number, number, number], []);
   const els = useRef<Record<string, HTMLElement | null>>({});
+  const widths = useRef(new WeakMap<Element, number>());
   const last = useRef({ clock: '', alt: '', mode: '' });
   useEffect(() => {
-    for (const id of ['H', 'B', 'C', 'R', 'Q', ...STAGE_LABELS])
-      els.current[id] = document.querySelector(`[data-l="${id}"]`);
+    const sizes = widths.current;
+    const observer = new ResizeObserver(entries => {
+      for (const entry of entries) sizes.set(entry.target, entry.contentRect.width);
+    });
+    for (const id of ['H', 'B', 'C', 'R', 'Q', ...STAGE_LABELS]) {
+      const label = document.querySelector<HTMLElement>(`[data-l="${id}"]`);
+      els.current[id] = label;
+      if (label) observer.observe(label);
+    }
+    return () => observer.disconnect();
   }, []);
 
   useFrame(({ camera, size }) => {
@@ -383,7 +434,6 @@ function Labels() {
       Q: [d[0], d[1] + 0.25, d[2], Math.max(0, (S.follow - 0.85) / 0.15) * S.route],
       ...stageAnchors(),
     };
-    const portrait = size.width < size.height;
     for (const id in anchors) {
       const el = els.current[id];
       if (!el) continue;
@@ -392,19 +442,13 @@ function Labels() {
       const behind = v.z > 1;
       const sx = (v.x * 0.5 + 0.5) * size.width;
       const sy = (-v.y * 0.5 + 0.5) * size.height;
-      // tall screens: fade labels out above the caption band at the foot of the flight chapter
-      const foot = portrait ? Math.min(1, Math.max(0, (size.height - 130 - sy) / 40)) : 1;
-      const op = behind || o < 0.02 ? 0 : Math.min(1, o) * foot;
+      const outside = behind || v.z < -1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1;
+      const op = outside || o < 0.02 ? 0 : Math.min(1, o);
       el.style.opacity = op.toFixed(2);
       if (op > 0) {
         el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
         // text that would run off the right edge goes to the left of its point instead
-        // the label's width is read once and cached: reading it every frame after writing transforms forced a layout
-        let w = widths.get(el);
-        if (w === undefined) {
-          w = el.offsetWidth;
-          widths.set(el, w);
-        }
+        const w = widths.current.get(el) ?? 0;
         const side = sx + 9 + w > size.width - 8 ? 'left' : '';
         if (el.dataset.side !== side) el.dataset.side = side;
       }
@@ -441,31 +485,35 @@ function Labels() {
   return null;
 }
 
-/** Drops the pixel ratio a step when frames run long while moving; records frame times for measurement. */
+/** Drop the pixel ratio a step after a sustained run of slow frames. */
 function Performance({ max }: { max: number }) {
   const setDpr = useThree((s) => s.setDpr);
+  const canvas = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    canvas.addEventListener('webglcontextlost', showStillAfterError);
+    return () => canvas.removeEventListener('webglcontextlost', showStillAfterError);
+  }, [canvas]);
   const dpr = useRef(max);
-  const buf = useRef<number[]>([]);
+  const windowSum = useRef({ count: 0, ms: 0 });
   useFrame((_, dt) => {
-    if (dt > 0.1) return; // first frame after idle
-    const b = buf.current;
-    b.push(dt * 1000);
-    (window as unknown as { __v4frames?: number[] }).__v4frames = b;
-    if (b.length > 600) b.splice(0, b.length - 600);
-    if (b.length >= 45) {
-      const recent = b.slice(-45);
-      const avg = recent.reduce((s, x) => s + x, 0) / recent.length;
-      if (avg > 24 && dpr.current > 1) {
-        dpr.current = Math.max(1, dpr.current - 0.25);
-        setDpr(dpr.current);
-        b.length = 0;
-      }
+    if (dpr.current <= 1) return;
+    const batch = windowSum.current;
+    if (dt > 0.1) {
+      batch.count = batch.ms = 0;
+      return;
     }
+    batch.ms += dt * 1000;
+    if (++batch.count < 45) return;
+    if (batch.ms / batch.count > 24) {
+      dpr.current = Math.max(1, dpr.current - 0.25);
+      setDpr(dpr.current);
+    }
+    batch.count = batch.ms = 0;
   });
   return null;
 }
 
-export default function World() {
+export default function World({ reduced }: { reduced: boolean }) {
   const quadRef = useRef<THREE.Group>(null);
   const mobile =
     typeof window !== 'undefined' && (window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches);
@@ -493,9 +541,9 @@ export default function World() {
           <SiteModel grid={mobile ? 128 : 256} />
           <FlightPath quadRef={quadRef} />
           <Stage />
-          <CameraRig />
+          <CameraRig reduced={reduced} />
           <Labels />
-          <Driver />
+          <Driver reduced={reduced} />
           <Performance max={maxDpr} />
         </Canvas>
       </div>

@@ -564,9 +564,10 @@ a:hover .arrow-up {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-v4-motion='full']),
+  html:not([data-v4-motion='full']) *,
+  html:not([data-v4-motion='full']) *::before,
+  html:not([data-v4-motion='full']) *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;

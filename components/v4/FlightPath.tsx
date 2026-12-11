@@ -63,6 +63,7 @@ function make() {
     flown.frustumCulled = false;
     const seg = flownGeo.attributes.instanceStart as THREE.InterleavedBufferAttribute;
     const buf = seg.data as THREE.InterleavedBuffer;
+    buf.setUsage(THREE.DynamicDrawUsage);
     const original = Float32Array.from(buf.array as Float32Array);
 
     // altitude stakes every 4 s of recorded time, from the path down to the ground
@@ -102,7 +103,7 @@ function make() {
     g.fillRect(0, 0, 64, 64);
     const shadowTex = new THREE.CanvasTexture(c);
 
-    return { p: [0, 0, 0] as [number, number, number], last: { seg: -1 }, ghost, ghostMat, flown, flownGeo, flownMat, buf, original, stakes, stakeGeo, stakeMat, ringGeo, crossGeo, padMat, xGeo, xMat, shadowTex, every, pose: poses() };
+    return { p: [0, 0, 0] as [number, number, number], last: { seg: -1, t: -1 }, ghost, ghostMat, flown, flownGeo, flownMat, buf, original, stakes, stakeGeo, stakeMat, ringGeo, crossGeo, padMat, xGeo, xMat, shadowTex, every, pose: poses() };
 }
 
 type Built = ReturnType<typeof make>;
@@ -122,19 +123,19 @@ function step(b: Built, quad: THREE.Group | null, shadow: THREE.Mesh | null, blo
     posAt(t, p);
     const f = (t - T_START) / DT;
     const n = Math.max(0, Math.min(PATH_COUNT - 2, Math.floor(f)));
-    const arr = b.buf.array as Float32Array;
-    if (b.last.seg >= 0 && b.last.seg !== n) {
-      const o = b.last.seg * 6 + 3;
-      arr[o] = b.original[o];
-      arr[o + 1] = b.original[o + 1];
-      arr[o + 2] = b.original[o + 2];
+    if (f > 0 && b.last.t !== t) {
+      if (b.last.seg >= 0 && b.last.seg !== n) {
+        const o = b.last.seg * 6 + 3;
+        b.buf.array.set(b.original.subarray(o, o + 3), o);
+        b.buf.addUpdateRange(o, 3);
+      }
+      const o = n * 6 + 3;
+      b.buf.array.set(p, o);
+      b.buf.addUpdateRange(o, 3);
+      b.last.seg = n;
+      b.buf.needsUpdate = true;
+      b.last.t = t;
     }
-    const o = n * 6 + 3;
-    arr[o] = p[0];
-    arr[o + 1] = p[1];
-    arr[o + 2] = p[2];
-    b.last.seg = n;
-    b.buf.needsUpdate = true;
     b.flownGeo.instanceCount = f <= 0 ? 0 : n + 1;
     b.flown.visible = f > 0 && r > 0.01;
 
@@ -162,6 +163,7 @@ function step(b: Built, quad: THREE.Group | null, shadow: THREE.Mesh | null, blo
 }
 
 export default function FlightPath({ quadRef }: { quadRef: React.RefObject<THREE.Group | null> }) {
+  const groupRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
   const blockedRef = useRef<THREE.Group>(null);
 
@@ -186,11 +188,16 @@ export default function FlightPath({ quadRef }: { quadRef: React.RefObject<THREE
     [built],
   );
 
-  useFrame(() => step(built, quadRef.current, shadowRef.current, blockedRef.current));
+  useFrame(() => {
+    const group = groupRef.current;
+    if (!group) return;
+    group.visible = STATE.route > 0.005;
+    if (group.visible) step(built, quadRef.current, shadowRef.current, blockedRef.current);
+  });
 
   const pad = (id: string) => PAD_POS[id];
   return (
-    <group>
+    <group ref={groupRef}>
       <primitive object={built.ghost} />
       <primitive object={built.flown} />
       <primitive object={built.stakes} />

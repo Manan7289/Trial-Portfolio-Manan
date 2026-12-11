@@ -1,20 +1,37 @@
-/**
- * Whether the immersive 3D runs, as an external store for useSyncExternalStore.
- * By default 3D runs wherever the browser has WebGL 2 (Manan's choice, 2026-12-11: always open in 3D, also with
- * prefers-reduced-motion; reduced motion only skips the intro animation). The header toggle overrides that: "off"
- * gives the still version until it is turned back on.
- */
 export type Mode = 'pending' | '3d' | 'still';
+export type Motion = 'auto' | 'full' | 'reduced';
 
-const KEY = 'v4-3d';
-const EVENT = 'v4-mode';
-let webgl: boolean | null = null;
+const VIEW = 'v4-3d';
+const MOTION = 'v4-motion';
+const EVENT = 'v4-preference';
+const QUERY = '(prefers-reduced-motion: reduce)';
+const session = new Map<string, string>();
+let webgl: boolean | undefined;
+let rendererFailed = false;
+
+function read(key: string) {
+  if (session.has(key)) return session.get(key);
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return session.get(key);
+  }
+}
+
+function write(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+    session.delete(key);
+  } catch {
+    session.set(key, value);
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
 
 export function hasWebGL2() {
-  if (webgl === null) {
+  if (webgl === undefined) {
     try {
-      const c = document.createElement('canvas');
-      const gl = c.getContext('webgl2');
+      const gl = document.createElement('canvas').getContext('webgl2');
       webgl = !!gl;
       gl?.getExtension('WEBGL_lose_context')?.loseContext();
     } catch {
@@ -25,28 +42,40 @@ export function hasWebGL2() {
 }
 
 export function getMode(): Mode {
-  let pref: string | null = null;
-  try {
-    pref = localStorage.getItem(KEY);
-  } catch {}
-  if (pref === 'off') return 'still';
-  return hasWebGL2() ? '3d' : 'still';
+  return !rendererFailed && read(VIEW) !== 'off' && hasWebGL2() ? '3d' : 'still';
 }
 
-export const getServerMode = (): Mode => 'pending';
+export function getMotion(): Motion {
+  const value = read(MOTION);
+  return value === 'full' || value === 'reduced' ? value : 'auto';
+}
+
+export function isReduced() {
+  const motion = getMotion();
+  return motion === 'reduced' || (motion === 'auto' && matchMedia(QUERY).matches);
+}
+
+export function setView(on: boolean) {
+  rendererFailed = false;
+  write(VIEW, on ? 'on' : 'off');
+}
+
+export function showStillAfterError() {
+  rendererFailed = true;
+  window.dispatchEvent(new Event(EVENT));
+}
+export const setMotion = (motion: Motion) => write(MOTION, motion);
+export const serverMode = (): Mode => 'pending';
+export const serverMotion = (): Motion => 'auto';
 
 export function subscribe(cb: () => void) {
+  const media = matchMedia(QUERY);
+  media.addEventListener('change', cb);
   window.addEventListener('storage', cb);
   window.addEventListener(EVENT, cb);
   return () => {
+    media.removeEventListener('change', cb);
     window.removeEventListener('storage', cb);
     window.removeEventListener(EVENT, cb);
   };
-}
-
-export function setPreference(on: boolean) {
-  try {
-    localStorage.setItem(KEY, on ? 'on' : 'off');
-  } catch {}
-  window.dispatchEvent(new Event(EVENT));
 }

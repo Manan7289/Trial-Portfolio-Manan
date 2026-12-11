@@ -38,7 +38,7 @@ html[data-v4] {
   padding: 1.1rem var(--v4-pad) 1.6rem;
   font-size: 0.875rem;
   font-weight: 600;
-  background: linear-gradient(180deg, rgba(236, 235, 230, 0.95) 55%, rgba(236, 235, 230, 0));
+  background: linear-gradient(180deg, var(--v4-bg) 76%, transparent);
 }
 .v4-mark {
   letter-spacing: -0.01em;
@@ -66,9 +66,27 @@ html[data-v4] {
   cursor: pointer;
   min-width: 6.5rem;
 }
-.v4-toggle-ph {
-  visibility: hidden;
+.v4-options {
+  position: fixed;
+  inset: 3.5rem var(--v4-pad) auto auto;
+  margin: 0;
+  padding: 1rem;
+  color: var(--v4-ink);
+  background: var(--v4-bg);
+  border: 1px solid var(--v4-rule);
+  border-radius: 4px;
+  box-shadow: 0 6px 20px #1c222015;
 }
+.v4-options fieldset {
+  padding-bottom: 0.8rem;
+  margin-bottom: 0.8rem;
+  border-bottom: 1px solid var(--v4-rule);
+}
+.v4-options legend { font-weight: 600; }
+.v4-options label { display: flex; align-items: center; gap: 0.6rem; padding-block: 0.35rem; }
+.v4-options input { accent-color: var(--v4-copper); }
+.v4-options small { color: var(--v4-ink-2); }
+.v4-toggle:disabled { visibility: hidden; }
 .v4-toggle:hover {
   border-color: var(--v4-ink);
   color: var(--v4-ink);
@@ -257,12 +275,13 @@ html[data-v4='3d'] .v4-poster {
 }
 html[data-v4='3d'] .v4-sticky {
   position: sticky;
-  top: 0;
-  height: 100svh;
+  top: min(3.75rem, calc(100svh - var(--v4-panel-height, 0px)));
+  min-height: calc(100svh - 3.75rem);
   display: flex;
   align-items: flex-end;
   padding: 0 var(--v4-pad) 2.5rem;
 }
+.v4-scene-slot { display: none; }
 .v4-panel {
   max-width: 25rem;
 }
@@ -307,29 +326,36 @@ html[data-v4='3d'] .v4-readout {
   line-height: 1.55;
   color: var(--v4-ink-3);
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1023px) and (orientation: portrait) {
   html[data-v4='3d'] .v4-sticky {
-    align-items: flex-start;
-    padding-top: 4.5rem;
+    padding: 0;
+    align-items: stretch;
   }
-  .v4-line {
-    font-size: 0.9375rem;
+  html[data-v4='3d'] .v4-panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
   }
-  .v4-caption {
-    display: none;
+  html[data-v4='3d'] .v4-copy,
+  html[data-v4='3d'] .v4-caption {
+    padding: 0.6rem var(--v4-pad) 0.8rem;
+    background: var(--v4-bg);
   }
-  /* absolute inside the sticky panel, so it shows only while the flight chapter is on screen */
-  html[data-v4='3d'] .v4-result-2 {
-    display: none;
-  }
-  html[data-v4='3d'] .v4-flight .v4-caption,
-  html[data-v4='3d'] .v4-chapter .v4-caption {
+  html[data-v4='3d'] .v4-scene-slot {
     display: block;
-    position: absolute;
-    left: var(--v4-pad);
-    right: var(--v4-pad);
-    bottom: 1rem;
+    flex: 1 0 9rem;
   }
+  html[data-v4='3d'] .v4-caption {
+    margin: 0;
+    padding-bottom: max(0.9rem, env(safe-area-inset-bottom));
+  }
+  .v4-line { font-size: 0.9375rem; }
+  html[data-v4='3d'] .v4-result-2 { display: none; }
+  html[data-v4='3d'] .v4-panel .v4-link,
+  html[data-v4='3d'] .v4-line,
+  html[data-v4='3d'] .v4-result,
+  html[data-v4='3d'] .v4-readout { margin-top: 0.65rem; }
 }
 
 /* closing */
@@ -466,9 +492,7 @@ html:not([data-v4='3d']) .v4-cue {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .v4-canvas {
-    animation: none;
-  }
+  html:not([data-v4-motion='full']) .v4-canvas { animation: none; }
 }
 
 /* project index under the hero: every case study one click away */
@@ -485,11 +509,7 @@ html:not([data-v4='3d']) .v4-cue {
   gap: 0.5rem 1.6rem;
 }
 @media (max-width: 379px) {
-  .v4-index ol {
-    grid-template-columns: max-content;
-  }
-  font-size: 0.875rem;
-  font-weight: 600;
+  .v4-index ol { grid-template-columns: max-content; }
 }
 .v4-index li {
   display: flex;
@@ -555,6 +575,7 @@ html:not([data-v4='3d']) .v4-cue {
     color: var(--v4-ink-3);
   }
   .v4-rail-n {
+    white-space: nowrap;
     font-family: var(--font-plex-mono), ui-monospace, monospace;
     font-weight: 500;
     font-size: 0.6875rem;
@@ -615,4 +636,16 @@ html:not([data-v4='3d']) .v4-cue {
 .v4-label .v4-em-on {
   display: inline;
   color: var(--v4-ink-3);
+}
+
+html[data-v4-motion='reduced'] { scroll-behavior: auto; }
+html[data-v4-motion='reduced'] .v4-canvas { animation: none; }
+html[data-v4-motion='reduced'] .v4-rail,
+html[data-v4-motion='reduced'] .v4-rail-t { transition: none; }
+.v4 section[id], .v4 #work, .v4 #about, .v4 #contact { scroll-margin-top: 4.5rem; }
+
+@media (max-width: 359px) {
+  .v4-bar { padding-inline: 0.875rem; font-size: 0.8125rem; }
+  .v4-nav { gap: 0.6rem; }
+  .v4-mark { white-space: nowrap; }
 }

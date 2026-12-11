@@ -52,12 +52,13 @@ export const GNSS_LEG = {
   start: [0, 0, 0] as [number, number, number],
   request: [0, 0, 0] as [number, number, number],
   ready: false,
+  requestProgress: 1,
 };
 
 type Trial = { trace: number[][]; guard: [number, string][]; nav_err_max_m: number };
 
-const G_LEN = 196; // along the plateau (along-track axis), world units
-const G_WID = 72; // across the plateau (time axis)
+export const G_LEN = 196; // along the plateau (along-track axis), world units
+export const G_WID = 72; // across the plateau (time axis)
 /** Width multiplier for the error and 3σ bands, stated in the chapter's caption. */
 export const GNSS_BAND = 3;
 
@@ -112,7 +113,8 @@ function buildGnss(trial: Trial) {
   const iReq = req ? rows.findIndex((r) => r[0] >= req[0]) : rows.length - 1;
   GNSS_LEG.start = [X(t0), y, Z(rows[0][1])];
   GNSS_LEG.request = [X(rows[iReq][0]), y, Z(rows[iReq][1])];
-  GNSS_LEG.ready = true;
+  GNSS_LEG.requestProgress = iReq / (rows.length - 1);
+  GNSS_LEG.ready = !!req;
   return { bound, error, line, tickGeo, n: rows.length };
 }
 
@@ -144,17 +146,18 @@ function GnssLeg() {
   const [built, setBuilt] = useState<GnssBuilt | null>(null);
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
-    let live = true;
-    fetch('/data/dronecore/gnss.json')
+    const controller = new AbortController();
+    fetch('/data/dronecore/gnss.json', { signal: controller.signal })
       .then((r) => r.json())
       .then((g) => {
-        if (!live) return;
+        if (controller.signal.aborted) return;
         setBuilt(buildGnss(g.sitl_leg_doc45.trials[0] as Trial));
         invalidate();
       })
       .catch(() => {});
     return () => {
-      live = false;
+      GNSS_LEG.ready = false;
+      controller.abort();
     };
   }, [invalidate]);
   const mats = useMemo<GnssMats>(
@@ -205,25 +208,24 @@ function useTextures(urls: string[]) {
   useEffect(() => {
     let live = true;
     const loader = new THREE.TextureLoader();
-    Promise.all(key.split('|').map((u) => loader.loadAsync(u)))
-      .then((t) => {
-        if (!live) {
-          t.forEach((x) => x.dispose());
-          return;
-        }
-        for (const x of t) {
-          x.colorSpace = THREE.SRGBColorSpace;
-          x.anisotropy = 8;
-        }
-        setTex(t);
-        invalidate();
-      })
-      .catch(() => {});
+    const owned: THREE.Texture[] = [];
+    const load = (url: string) => new Promise<void>((resolve, reject) => {
+      owned.push(loader.load(url, () => resolve(), undefined, reject));
+    });
+    Promise.all(key.split('|').map(load)).then(() => {
+      if (!live) return;
+      for (const texture of owned) {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 8;
+      }
+      setTex(owned);
+      invalidate();
+    }).catch(() => owned.forEach(texture => texture.dispose()));
     return () => {
       live = false;
+      owned.forEach(texture => texture.dispose());
     };
   }, [key, invalidate]);
-  useEffect(() => () => tex?.forEach((x) => x.dispose()), [tex]);
   return tex;
 }
 
@@ -244,9 +246,12 @@ function bindOrtho(mat: THREE.ShaderMaterial, tex: THREE.Texture[] | null) {
 function stepOrtho(mat: THREE.ShaderMaterial, mesh: THREE.Mesh | null, ready: boolean) {
   mat.uniforms.uReveal.value = STATE.cadReveal;
   mat.uniforms.uStep.value = STATE.cadStep;
-  // in the draw list as soon as its textures arrive (the wipe discards every fragment until the chapter), so its
-  // program compiles and its textures upload during load rather than as a stall mid-scroll; off once covered
-  if (mesh) mesh.visible = ready && STATE.depthReveal < 0.999;
+  // Warm each shader and texture once. Discarding every fragment still submits the mesh.
+  if (mesh) mesh.visible = ready && (!mesh.userData.warmed || (STATE.cadReveal > 0 && STATE.depthReveal < 0.999));
+}
+
+function markWarm(this: THREE.Object3D) {
+  this.userData.warmed = true;
 }
 
 function Orthoimage() {
@@ -296,7 +301,7 @@ function Orthoimage() {
   const meshRef = useRef<THREE.Mesh>(null);
   useFrame(() => stepOrtho(mat, meshRef.current, !!tex));
   return (
-    <mesh ref={meshRef} position={[STAGE.x, 0.3, STAGE.z]} rotation-x={-Math.PI / 2} material={mat} renderOrder={3}>
+    <mesh ref={meshRef} onAfterRender={markWarm} position={[STAGE.x, 0.3, STAGE.z]} rotation-x={-Math.PI / 2} material={mat} renderOrder={3}>
       <planeGeometry args={[K_W, K_H]} />
     </mesh>
   );
@@ -361,7 +366,7 @@ function bindRelief(mat: THREE.MeshStandardMaterial, tex: THREE.Texture[] | null
 function stepRelief(u: { uReveal: { value: number } }, mesh: THREE.Mesh | null, ready: boolean) {
   u.uReveal.value = STATE.depthReveal;
   if (!mesh) return;
-  mesh.visible = ready; // compiled and uploaded at load; the wipe hides it until its chapter
+  mesh.visible = ready && (!mesh.userData.warmed || STATE.depthReveal > 0);
   // R3F sets the geometry after constructing the mesh, so the influence array has to be made here
   if (!mesh.morphTargetInfluences || mesh.morphTargetInfluences.length !== 2) mesh.updateMorphTargets();
   const inf = mesh.morphTargetInfluences;
@@ -400,17 +405,17 @@ function Relief() {
     return { mat, u };
   }, []);
   useEffect(() => {
-    let live = true;
-    fetch(`/work/depth-wizard/${DEPTH_ID}-heights.bin`)
+    const controller = new AbortController();
+    fetch(`/work/depth-wizard/${DEPTH_ID}-heights.bin`, { signal: controller.signal })
       .then((r) => r.arrayBuffer())
       .then((b) => {
-        if (!live) return;
+        if (controller.signal.aborted) return;
         setGeo(buildRelief(b));
         invalidate();
       })
       .catch(() => {});
     return () => {
-      live = false;
+      controller.abort();
     };
   }, [invalidate]);
   useEffect(() => () => geo?.dispose(), [geo]);
@@ -419,7 +424,7 @@ function Relief() {
   useFrame(() => stepRelief(u, meshRef.current, !!tex));
   if (!geo) return null;
   return (
-    <mesh ref={meshRef} geometry={geo} material={mat} position={[STAGE.x, D_Y, STAGE.z]} receiveShadow renderOrder={4} />
+    <mesh ref={meshRef} onAfterRender={markWarm} geometry={geo} material={mat} position={[STAGE.x, D_Y, STAGE.z]} receiveShadow renderOrder={4} />
   );
 }
 

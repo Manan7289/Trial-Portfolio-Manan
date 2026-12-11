@@ -15,7 +15,7 @@
  */
 import { T_START, T_END_REC } from './mission';
 
-export const STATE = {
+export const INITIAL = {
   build: 0, // 0..1 intro: terraces stack up
   camU: 0, // 0..1 along the master camera curve; key k sits at k / (KEYS - 1)
   follow: 0, // 0..1 blend from the master curve to the follow camera
@@ -41,7 +41,7 @@ export const STATE = {
   focus: 0, // which chapter's labels show: 0 none, 1 GNSS, 2 CadastraAI, 3 Depth Wizard (fractional between)
 };
 
-export type State = typeof STATE;
+export const STATE = { ...INITIAL };
 
 /** Camera keys: hero, descent, hand-over to the follow camera, route overview, GNSS, CadastraAI, Depth Wizard, close. */
 export const KEYS = 8;

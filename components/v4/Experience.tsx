@@ -1,54 +1,72 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useEffect, useSyncExternalStore } from 'react';
-import { getMode, hasWebGL2, getServerMode, setPreference, subscribe } from './mode';
+import { Component, type ReactNode, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { getMode, getMotion, hasWebGL2, isReduced, serverMode, serverMotion, setMotion, setView, showStillAfterError, subscribe } from './mode';
 
-// three, React Three Fiber and GSAP live in this chunk; it is requested only when the 3D will run.
 const World = dynamic(() => import('./World'), { ssr: false });
 
-let fragmentRestored = false;
-
-/** Decides between the live 3D world and the still version, and marks the choice on <html> for the CSS. */
-export default function Experience() {
-  const mode = useSyncExternalStore(subscribe, getMode, getServerMode);
-  useEffect(() => {
-    // an inline script in the page set the flag before first paint; leave it until the mode is known
-    if (mode === 'pending') return;
-    document.documentElement.dataset.v4 = mode;
-    // The 3D layout is taller than the still one. If the page opened at a #fragment, keep the visitor there.
-    const id = decodeURIComponent(location.hash.slice(1));
-    if (id && !fragmentRestored) {
-      fragmentRestored = true;
-      document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
-    }
-    return () => {
-      delete document.documentElement.dataset.v4;
-    };
-  }, [mode]);
-  return mode === '3d' ? <World /> : null;
+class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { showStillAfterError(); }
+  render() { return this.state.failed ? null : this.props.children; }
 }
 
-/** Header control: turn the 3D off (remembered) or back on. */
-export function ThreeToggle() {
-  const mode = useSyncExternalStore(subscribe, getMode, getServerMode);
-  // the placeholder holds the button's size so the header does not shift when it appears
-  const ph = (
-    <span className="v4-toggle v4-toggle-ph" aria-hidden>
-      Light version
-    </span>
-  );
-  if (mode === 'pending') return ph;
-  const on = mode === '3d';
-  // nothing to turn on without WebGL 2
-  if (!on && !hasWebGL2()) return ph;
+export default function Experience() {
+  const mode = useSyncExternalStore(subscribe, getMode, serverMode);
+  const reduced = useSyncExternalStore(subscribe, isReduced, () => false);
+  const initialized = useRef(false);
+  useLayoutEffect(() => {
+    if (mode === 'pending') return;
+    const root = document.documentElement;
+    root.dataset.v4 = mode;
+    root.dataset.v4Motion = reduced ? 'reduced' : 'full';
+    if (!initialized.current) {
+      initialized.current = true;
+      const target = document.getElementById(location.hash.slice(1));
+      // Respect a history entry whose scroll position is already restored.
+      if (target && !window.scrollY) target.scrollIntoView({ behavior: 'instant' });
+    }
+    return () => {
+      delete root.dataset.v4;
+      delete root.dataset.v4Motion;
+    };
+  }, [mode, reduced]);
+  return mode === '3d' ? <SceneBoundary><World reduced={reduced} /></SceneBoundary> : null;
+}
+
+export function ViewOptions() {
+  const mode = useSyncExternalStore(subscribe, getMode, serverMode);
+  const motion = useSyncExternalStore(subscribe, getMotion, serverMotion);
+  const available = mode !== 'pending' && hasWebGL2();
+  function toggleView() {
+    // Keep the same project in view when changing between the tall journey and the editorial layout.
+    const sections = document.querySelectorAll<HTMLElement>('[data-chapter]');
+    const active = Array.from(sections).find(el => el.getBoundingClientRect().bottom > innerHeight / 2);
+    setView(mode !== '3d');
+    requestAnimationFrame(() => active?.scrollIntoView({ behavior: 'instant' }));
+  }
   return (
-    <button
-      type="button"
-      className="v4-toggle"
-      onClick={() => setPreference(!on)}
-      title={on ? 'The same page without the 3D scene: lighter and still' : 'Show the 3D scene again'}
-    >
-      {on ? 'Light version' : '3D version'}
-    </button>
+    <>
+      <button type="button" className="v4-toggle" popoverTarget="v4-view-options" disabled={!available}>
+        View options
+      </button>
+      <div id="v4-view-options" className="v4-options" popover="auto">
+        <fieldset>
+          <legend>Motion</legend>
+          {([['auto', 'Auto'], ['full', 'Full Motion'], ['reduced', 'Reduced Motion']] as const).map(([value, label]) => (
+            <label key={value}>
+              <input type="radio" name="v4-motion" value={value} checked={motion === value}
+                onChange={() => setMotion(value)} />
+              {label}
+            </label>
+          ))}
+          <small>Auto follows your device setting.</small>
+        </fieldset>
+        <button type="button" className="v4-toggle" onClick={toggleView}>
+          {mode === '3d' ? 'Light version' : '3D version'}
+        </button>
+      </div>
+    </>
   );
 }

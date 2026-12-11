@@ -7,7 +7,7 @@ import { STATE } from './state';
 
 /**
  * The carved site model: terraced top, strata walls, a contact shadow and a shadow-only floor.
- * Shader additions are injected into MeshStandardMaterial so lighting, shadows and fog stay three's own.
+ * Shader additions are injected into the terrain materials so lighting, shadows and fog stay three's own.
  *
  * uLevel: the intro "stacks" the model. Every vertex above the level is held at the level, so terraces appear one
  * layer at a time, like a contour model being assembled. Shadows use matching depth materials.
@@ -95,7 +95,7 @@ function patchVertex(shader: THREE.WebGLProgramParametersWithUniforms, withNorma
   );
 }
 
-type Uniforms = { uLevel: { value: number }; uGrid: { value: number }; uMap: { value: number } };
+type Uniforms = { uLevel: { value: number }; uGrid: { value: number }; uMap: { value: number }; uClose: { value: number } };
 
 /** Per frame: the intro level and the plateau grid, from the shared state. */
 function applyState(u: Uniforms, maxH: number) {
@@ -103,6 +103,7 @@ function applyState(u: Uniforms, maxH: number) {
   u.uLevel.value = b >= 1 ? 1e4 : -0.001 + b * maxH;
   u.uGrid.value = STATE.grid;
   u.uMap.value = STATE.map;
+  u.uClose.value = STATE.follow;
 }
 
 export default function SiteModel({ grid }: { grid: number }) {
@@ -115,6 +116,7 @@ export default function SiteModel({ grid }: { grid: number }) {
       uLevel: { value: 0 },
       uGrid: { value: 0 },
       uMap: { value: 0 },
+      uClose: { value: 0 },
       uPaper: { value: new THREE.Color('#f3f1ea') },
       uStone: { value: new THREE.Color('#c4bdae') },
       uInk: { value: new THREE.Color('#1c2220') },
@@ -123,14 +125,14 @@ export default function SiteModel({ grid }: { grid: number }) {
       uS3: { value: new THREE.Color('#968f80') },
     };
 
-    const top = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+    const top = new THREE.MeshLambertMaterial({ vertexColors: true });
     top.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       patchVertex(shader, true);
       shader.vertexShader = shader.vertexShader
         .replace('void main() {', 'attribute float aOcc;\nvarying float vOcc;\nvoid main() {\n  vOcc = aOcc;');
       shader.fragmentShader =
-        `uniform float uGrid; uniform float uMap; uniform vec3 uStone; uniform vec3 uInk; uniform vec3 uPaper;
+        `uniform float uGrid; uniform float uMap; uniform float uClose; uniform vec3 uStone; uniform vec3 uInk; uniform vec3 uPaper;
          varying vec3 vWPos; varying vec3 vWNormal; varying float vOcc;
          ${NOISE_GLSL}\n` +
         shader.fragmentShader
@@ -139,10 +141,17 @@ export default function SiteModel({ grid }: { grid: number }) {
             `#include <color_fragment>
            // stone grain: a few percent of value, coarser on the treads than the cut faces
            float gr = grain(vWPos.xz * 0.42);
-           float riser = 1.0 - smoothstep(0.6, 0.92, vWNormal.y);
+           // In the close flight view, distinguish the flat treads from the cut faces.
+           // Interpolated vertex normals alone spread a single edge across several metres.
+           float level = vWPos.y / ${STEP.toFixed(2)};
+           float bevel = abs(fract(level + 0.5) - 0.5);
+           float cut = smoothstep(0.007, 0.055 + fwidth(level), bevel);
+           float riser = mix(1.0 - smoothstep(0.6, 0.92, vWNormal.y), cut, uClose);
+           vec3 face = normalize(vec3(vWNormal.x * cut, mix(1.0, 0.32, cut), vWNormal.z * cut));
            diffuseColor.rgb *= 0.95 + 0.08 * gr;
            // risers read as cut stone: horizontal tool marks and a darker body
-           float chisel = 0.5 + 0.5 * sin(vWPos.y * 11.0 + vn(vWPos.xz * 0.8) * 3.0);
+           float phase = vWPos.y * 11.0 + vn(vWPos.xz * 0.8) * 3.0;
+           float chisel = 0.5 + 0.5 * sin(phase) * (1.0 - smoothstep(1.0, 3.14, fwidth(phase)));
            vec3 stone = uStone * (0.95 + 0.05 * chisel) * (0.94 + 0.1 * gr);
            diffuseColor.rgb = mix(diffuseColor.rgb, stone, riser * 0.88);
            // a graphite hairline where each riser meets the tread above it
@@ -173,9 +182,28 @@ export default function SiteModel({ grid }: { grid: number }) {
            }`,
           )
           .replace(
-            '#include <roughnessmap_fragment>',
-            `#include <roughnessmap_fragment>
-           roughnessFactor = clamp(roughnessFactor - 0.12 * riser + 0.06 * (gr - 0.5), 0.5, 1.0);`,
+            '#include <normal_fragment_begin>',
+            `#include <normal_fragment_begin>
+             normal = normalize(mix(normal, mat3(viewMatrix) * face, uClose * 0.65));`,
+          )
+          .replace(
+            '#include <shadowmap_pars_fragment>',
+            `#include <shadowmap_pars_fragment>
+             #if defined(USE_SHADOWMAP) && defined(SHADOWMAP_TYPE_PCF)
+             // Linear comparison sampling already filters four depth texels. One lookup keeps a
+             // cut-paper edge on the matte terrain. Other surfaces retain the studio's softer shadow.
+             float terraceShadow(sampler2DShadow map, vec2 mapSize, float intensity, float bias, float radius, vec4 coord) {
+               vec3 uvz = coord.xyz / coord.w;
+               #ifdef USE_REVERSED_DEPTH_BUFFER
+                 uvz.z -= bias;
+               #else
+                 uvz.z += bias;
+               #endif
+               if (any(lessThan(uvz.xy, vec2(0.0))) || any(greaterThan(uvz, vec3(1.0)))) return 1.0;
+               return mix(1.0, texture(map, uvz), intensity);
+             }
+             #define getShadow terraceShadow
+             #endif`,
           )
           .replace(
             '#include <emissivemap_fragment>',
