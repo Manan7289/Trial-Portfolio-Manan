@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { RESUME_PDF } from '@/data/site';
+import ResumeLink from '@/components/site/ResumeLink';
 import { EASE_OUT, DUR } from '@/lib/motion';
 
 const LINKS = [
@@ -109,9 +109,9 @@ export default function Nav() {
               </li>
             ))}
             <li className="ml-3">
-              <a href={RESUME_PDF} target="_blank" rel="noopener" className="btn btn-ghost !min-h-9 !py-1.5 !px-3.5 !text-[0.875rem]">
+              <ResumeLink className="btn btn-ghost !min-h-9 !py-1.5 !px-3.5 !text-[0.875rem]">
                 Resume <span className="arrow arrow-up" aria-hidden>↗</span>
-              </a>
+              </ResumeLink>
             </li>
           </ul>
 
@@ -154,9 +154,9 @@ export default function Nav() {
                 </motion.li>
               ))}
               <li className="pt-5">
-                <a href={RESUME_PDF} target="_blank" rel="noopener" className="btn btn-solid w-full justify-between">
+                <ResumeLink className="btn btn-solid w-full justify-between">
                   Resume (PDF) <span aria-hidden>↗</span>
-                </a>
+                </ResumeLink>
               </li>
             </ul>
           </motion.div>

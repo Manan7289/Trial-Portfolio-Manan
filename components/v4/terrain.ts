@@ -6,13 +6,14 @@
  * plateau, and the caption says that the hills are not part of the record.
  */
 import * as THREE from 'three';
+import { PLATEAU } from './rig';
 
 export const SIZE = 360; // m, side of the block
 export const STEP = 4.6; // m, height of one terrace
 export const BASE = 34; // m, depth of the block below the plateau
 export const PLINTH = 7; // m, the graphite base the block stands on
 /** Centre of the block: the middle of the recorded flight area (x -4..41 east, 0..170 north). */
-export const CENTER = { x: 18, z: -85 };
+export const CENTER = PLATEAU;
 
 const SEED = 7289;
 

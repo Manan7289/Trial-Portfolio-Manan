@@ -5,7 +5,7 @@
   --v4-ink: #1c2220;
   --v4-ink-2: #48514c;
   --v4-ink-3: #5b635e; /* 5.2:1 on the page colour: AA for the 12 px captions */
-  --v4-copper: #a4552f;
+  --v4-copper: #a0532e; /* 4.7:1 on the page colour: AA for 13 px link text (was #a4552f, 4.49:1) */
   --v4-rule: rgba(28, 34, 32, 0.16);
   --v4-pad: clamp(1.25rem, 4vw, 3.5rem);
   position: relative;
@@ -223,6 +223,16 @@ html[data-v4='3d'] .v4-scrim {
     padding-top: 6.5rem;
   }
 }
+/* in 3D the illustrative flyby takes the scroll between the hero and the first chapter */
+html[data-v4='3d'] .v4-hero {
+  margin-bottom: 80vh;
+}
+.v4-new {
+  margin-top: 0.7rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--v4-copper);
+}
 
 /* dronecore: tall in 3D (scroll is mission time), a normal section otherwise */
 .v4-flight {
@@ -239,6 +249,10 @@ html[data-v4='3d'] .v4-flight {
 html[data-v4='3d'] .v4-chapter {
   height: 300vh;
   padding: 0;
+}
+/* the GNSS story has five steps; the record plays back over the middle of it */
+html[data-v4='3d'] .v4-chapter-gnss {
+  height: 380vh;
 }
 .v4-result-2 {
   margin-top: 0.5rem;
@@ -417,6 +431,154 @@ html:not([data-v4='3d']) .v4-cue {
   color: var(--v4-ink);
   font-weight: 500;
 }
+/* skills: a plain list (reduced motion, no script, the server render); with motion, a helix that turns with scroll */
+.v4-skills {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--v4-rule);
+}
+.v4-skills-note {
+  margin-top: 0.6rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--v4-ink-2);
+}
+.v4-helix-hint {
+  display: none;
+}
+.v4-helix {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.7rem 1.25rem;
+}
+.v4-skill {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--v4-ink-2);
+}
+.v4-skill-name {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--v4-ink);
+}
+.v4-skill a {
+  color: var(--v4-copper);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.v4-skills-also {
+  margin-top: 0.9rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--v4-ink-3);
+}
+.v4-helix-wire {
+  display: none;
+}
+.v4-skills[data-helix='on'] .v4-helix-hint {
+  display: inline;
+}
+.v4-skills[data-helix='on'] .v4-helix-track {
+  height: 175vh;
+}
+/* the heading and note stay with the helix while it turns */
+.v4-skills[data-helix='on'] .v4-helix-pin {
+  position: sticky;
+  top: max(4.5rem, calc(50vh - 17rem));
+}
+.v4-skills[data-helix='on'] .v4-helix-stage {
+  position: relative;
+  height: 24rem;
+  perspective: 62rem;
+  touch-action: pan-y;
+  user-select: none;
+}
+.v4-skills[data-helix='on'] .v4-helix-wire {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+}
+.v4-wire-front {
+  stroke: rgba(28, 34, 32, 0.34);
+  stroke-width: 1;
+}
+.v4-wire-back {
+  stroke: rgba(28, 34, 32, 0.16);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+.v4-skills[data-helix='on'] .v4-helix {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  transform-style: preserve-3d;
+}
+/* each name is centred on its point of the wire (the box's first 0.75rem is the name's line) */
+.v4-skills[data-helix='on'] .v4-skill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: -50% -0.75rem;
+  text-align: center;
+  will-change: transform, opacity;
+}
+.v4-skills[data-helix='on'] .v4-skill-name {
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  padding: 0 0.45rem;
+  white-space: nowrap;
+  background: var(--v4-bg);
+  border-radius: 3px;
+}
+/* the front name grows by scale and the project and evidence line is always out of flow at the same place, shown by
+   unclipping: nothing in the item changes size, so bringing a name to the front moves no layout (no layout shift) */
+.v4-skills[data-helix='on'] .v4-skill[data-front] .v4-skill-name {
+  scale: 1.3333;
+}
+/* off the front, the project and evidence stay in the list for screen readers and the keyboard, not on screen */
+.v4-skills[data-helix='on'] .v4-skill-ev {
+  position: absolute;
+  top: 1.95rem;
+  left: 50%;
+  translate: -50% 0;
+  width: 16rem;
+  padding: 0.1rem 0.4rem 0.2rem;
+  white-space: normal;
+  background: var(--v4-bg);
+  border-radius: 3px;
+  clip-path: inset(50%);
+}
+.v4-skills[data-helix='on'] .v4-skill[data-front] .v4-skill-ev,
+.v4-skills[data-helix='on'] .v4-skill:focus-within .v4-skill-ev {
+  clip-path: none;
+}
+.v4-skills[data-helix='on'] .v4-skill a:focus-visible {
+  outline: 2px solid var(--v4-copper);
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .v4-skills[data-helix='on'] .v4-helix-track { height: 150vh; }
+  .v4-skills[data-helix='on'] .v4-helix-pin { top: 4.25rem; }
+  .v4-skills[data-helix='on'] .v4-helix-stage { height: 21rem; }
+  .v4-skills[data-helix='on'] .v4-skill { font-size: 0.75rem; }
+  .v4-skills[data-helix='on'] .v4-skill-name { font-size: 0.875rem; }
+  .v4-skills[data-helix='on'] .v4-skill[data-front] .v4-skill-name { scale: 1.2143; }
+  .v4-skills[data-helix='on'] .v4-skill-ev { top: 1.85rem; width: 14rem; }
+}
 .v4-contact {
   margin-top: 2rem;
   padding-top: 1.5rem;
@@ -473,8 +635,12 @@ html:not([data-v4='3d']) .v4-cue {
   content: ' · ';
 }
 .v4-label[data-state='blocked'] em,
-.v4-label[data-state='landed'] em {
+.v4-label[data-state='landed'] em,
+.v4-label[data-state='fly'] em {
   display: inline;
+}
+.v4-label[data-state='fly'] em {
+  color: var(--v4-ink-3);
 }
 .v4-label[data-state='landed'] em {
   color: var(--v4-ink-2);
@@ -484,6 +650,19 @@ html:not([data-v4='3d']) .v4-cue {
   white-space: normal;
   width: 15rem;
   line-height: 1.35;
+}
+/* labels that can fall on imagery (the Depth Wizard tile) carry a paper backing instead of a halo */
+.v4-label-chip {
+  width: max-content;
+  max-width: 15rem;
+  padding: 0.15rem 0.4rem;
+  background: rgba(236, 235, 230, 0.92);
+  border-radius: 2px;
+  text-shadow: none;
+}
+@media (max-width: 767px) {
+  /* on a phone the panel's own line, just above the slot, already says the tile is a new sample */
+  .v4-label[data-l='dN'] { display: none; }
 }
 .v4-label-quiet {
   font-size: 0.6875rem;
@@ -643,9 +822,131 @@ html[data-v4-motion='reduced'] .v4-canvas { animation: none; }
 html[data-v4-motion='reduced'] .v4-rail,
 html[data-v4-motion='reduced'] .v4-rail-t { transition: none; }
 .v4 section[id], .v4 #work, .v4 #about, .v4 #contact { scroll-margin-top: 4.5rem; }
+/* With the 3D scene, a jump to a chapter (the rail, a link to /#gnss) lands where that chapter's scene has formed
+   rather than at its section's top, where the camera is still on its way in: GNSS once the route is drawn (18 % of
+   its 380vh), CadastraAI once the photograph is revealed (14 % of 300vh), Depth Wizard once the tile has arrived
+   (10 % of 300vh). Each panel is pinned by then. Without the scene the sections are ordinary and keep 4.5rem. */
+html[data-v4='3d'] .v4 #gnss { scroll-margin-top: -68vh; }
+html[data-v4='3d'] .v4 #cadastraai { scroll-margin-top: -42vh; }
+html[data-v4='3d'] .v4 #depth-wizard { scroll-margin-top: -30vh; }
 
 @media (max-width: 359px) {
   .v4-bar { padding-inline: 0.875rem; font-size: 0.8125rem; }
   .v4-nav { gap: 0.6rem; }
   .v4-mark { white-space: nowrap; }
+}
+
+/* GNSS diagram labels: no point marker; each sits on its side of its anchor */
+.v4-label-g::before {
+  display: none;
+}
+.v4-label[data-place='center'] { translate: -50% -50%; }
+.v4-label[data-place='left'] { translate: calc(-100% - 6px) -50%; }
+.v4-label[data-place='right'] { translate: 6px -50%; }
+.v4-label[data-place='below'] { translate: -50% 6px; }
+.v4-label[data-place='above'] { translate: -50% calc(-100% - 6px); }
+.v4-lg-short { display: none; }
+@media (max-width: 767px) {
+  .v4-lg-long { display: none; }
+  .v4-lg-short { display: inline; }
+  /* the illustrative-flyby note goes on its own lines, so the label fits beside the aircraft on a phone */
+  .v4-label[data-state='fly'] em {
+    display: block;
+    width: 9.5rem;
+    white-space: normal;
+    font-size: 0.6875rem;
+  }
+  .v4-label[data-state='fly'] em::before { content: none; }
+}
+
+/* GNSS story: five steps. The still version lists them all; in 3D the current step shows and the others stay in the
+   document (opacity, not display or visibility, so a screen reader still reads the whole story in order). All five
+   share one grid cell, so the panel's height never changes between steps. */
+.v4-story {
+  margin-top: 1.1rem;
+}
+.v4-story ol {
+  display: grid;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--v4-ink-2);
+}
+.v4-story strong {
+  font-weight: 600;
+  color: var(--v4-ink);
+}
+.v4-stepbar {
+  display: none;
+}
+html[data-v4='3d'] .v4-stepbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.85rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--v4-ink-3);
+}
+html[data-v4='3d'] .v4-stepbar span {
+  padding-bottom: 0.15rem;
+  border-bottom: 1.5px solid transparent;
+}
+html[data-v4='3d'] .v4-story ol > li {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+html[data-v4='3d'] .v4-story[data-step='1'] ol > li:nth-child(1),
+html[data-v4='3d'] .v4-story[data-step='2'] ol > li:nth-child(2),
+html[data-v4='3d'] .v4-story[data-step='3'] ol > li:nth-child(3),
+html[data-v4='3d'] .v4-story[data-step='4'] ol > li:nth-child(4),
+html[data-v4='3d'] .v4-story[data-step='5'] ol > li:nth-child(5) {
+  opacity: 1;
+}
+html[data-v4='3d'] .v4-story[data-step='1'] .v4-stepbar span:nth-child(1),
+html[data-v4='3d'] .v4-story[data-step='2'] .v4-stepbar span:nth-child(2),
+html[data-v4='3d'] .v4-story[data-step='3'] .v4-stepbar span:nth-child(3),
+html[data-v4='3d'] .v4-story[data-step='4'] .v4-stepbar span:nth-child(4),
+html[data-v4='3d'] .v4-story[data-step='5'] .v4-stepbar span:nth-child(5) {
+  color: var(--v4-ink);
+  border-color: var(--v4-copper);
+}
+html[data-v4-motion='reduced'] .v4-story ol > li { transition: none; }
+
+/* legend: line styles and fills, never colour alone */
+.v4-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 0.3rem 1.1rem;
+  margin-top: 0.8rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--v4-ink-2);
+}
+.v4-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.v4-legend svg {
+  flex: none;
+  width: 1.75rem;
+  height: 0.75rem;
+}
+html[data-v4='3d'] .v4-chapter-gnss .v4-readout {
+  margin-top: 0.9rem;
+}
+/* short landscape screens: the GNSS panel drops its second result line and the one-line summary */
+@media (max-height: 820px) and (min-width: 768px) {
+  html[data-v4='3d'] .v4-chapter-gnss .v4-line,
+  html[data-v4='3d'] .v4-chapter-gnss .v4-result-2 {
+    display: none;
+  }
+}
+@media (max-width: 767px), (max-width: 1023px) and (orientation: portrait) {
+  html[data-v4='3d'] .v4-chapter-gnss .v4-line { display: none; }
+  html[data-v4='3d'] .v4-story { margin-top: 0.65rem; }
+  html[data-v4='3d'] .v4-story ol { font-size: 0.8125rem; }
+  html[data-v4='3d'] .v4-legend { font-size: 0.6875rem; gap: 0.2rem 0.8rem; margin-top: 0.55rem; }
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { EMAIL, GITHUB, LINKEDIN, RESUME_PDF } from '@/data/site';
+import ResumeLink from '@/components/site/ResumeLink';
+import { EMAIL, GITHUB, LINKEDIN } from '@/data/site';
 import { PROJECTS } from '@/data/projects';
 
 export default function Footer() {
@@ -49,9 +50,7 @@ export default function Footer() {
               </a>
             </li>
             <li>
-              <a className="link-quiet link" href={RESUME_PDF} target="_blank" rel="noopener">
-                Resume (PDF)
-              </a>
+              <ResumeLink className="link-quiet link">Resume (PDF)</ResumeLink>
             </li>
           </ul>
         </div>

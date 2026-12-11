@@ -52,9 +52,18 @@ Positions are recorded; velocity in the readout is derived from position and lab
 | Drift over 5.3 km without map fixes | 1.38–1.55 % before the de-rotation fix, 0.92–1.18 % after | `results/g7/a73_long_nofixes.json`, `a83_long_nofixes.json`; tier model |
 | 1 km leg on ArduCopter SITL | met its three limits in 2 of 2 trials; worst navigation error 9.06 m | doc 45, `gnss.json`; tier sitl |
 | Same leg in the evidence matrix | 0/2, because the script fails any LAND request over home | doc 45 |
+| Homepage GNSS chapter, trial 1 of doc 45 | 500 m out and back at 100 m, 5 m/s; 108 accepted map fixes; largest error in the 5 s trace 8.9 m (9.06 m in the full record); error inside the filter's 3σ on every row before the land request; 3σ passed the guard's 20 m margin at T+307 s from the GNSS-off lock, land request; touchdown 6.5 m from the start; 3σ peak 28.5 m | `public/data/dronecore/gnss.json` (`sitl_leg_doc45.trials[0]`: `map_fixes`, `nav_err_max_m`, `inside_3sigma_before_land_request`, `sigma3_max_m`, `land_request`, guard events `LOCKED` 56.9 s and `LAND_REQUEST` 363.5 s, `touchdown_from_start_m`), read at build time by `components/v4/gnss.ts`; tier sitl |
 
 The 11.9 m and 12.6 m figures in doc 45 are autopilot position error, not navigation error. The site uses navigation
 error (`err_m`) throughout.
+
+## Homepage skills (helix in the closing section)
+
+`data/skills.ts`: 23 skills taken from the SKILLS section of the résumé, each shown with the project that demonstrates
+it and one evidence line restating the résumé's project text or a fact above (48/48 SITL, EuRoC 0.053–0.154 m, 0.40 m
+RMS, Inria 0.748 → 0.795, MAE 1.68 m, 2,800+ tests, 108 map fixes). Résumé skills no project here shows (C++,
+TypeScript, JavaScript, GeoTIFF, Git, GitHub Actions, FastAPI) are listed under the helix as résumé-only. No skill is
+added that the résumé does not list. Flask and GeoJSON credit the CadastraAI team as in the credit table.
 
 ## CadastraAI
 

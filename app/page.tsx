@@ -4,10 +4,15 @@ import Link from 'next/link';
 import localFont from 'next/font/local';
 import Experience, { ViewOptions } from '@/components/v4/Experience';
 import Rail from '@/components/v4/Rail';
+import SkillHelix from '@/components/v4/SkillHelix';
+import { RESUME_ONLY, SKILLS } from '@/data/skills';
 import { CADASTRA, DRONECORE, EUROC, DEPTH } from '@/data/facts';
 import { PROJECTS } from '@/data/projects';
-import { AVAILABILITY, EMAIL, GITHUB, LINKEDIN, RESUME_PDF } from '@/data/site';
+import ResumeLink from '@/components/site/ResumeLink';
+import { AVAILABILITY, EMAIL, GITHUB, LINKEDIN } from '@/data/site';
 import { MISSION, PAD_FIRST, PAD_NEXT } from '@/components/v4/mission';
+import { G_LANE, gnssText, layout, type Trial } from '@/components/v4/gnss';
+import gnssRecord from '@/public/data/dronecore/gnss.json';
 import './home.css';
 
 const manrope = localFont({
@@ -27,9 +32,13 @@ const eurocLo = Math.min(...EUROC.map((e) => e.ate_rmse_m)).toFixed(3);
 const eurocHi = Math.max(...EUROC.map((e) => e.ate_rmse_m)).toFixed(3);
 
 const gnss = PROJECTS.find((p) => p.slug === 'gnss-denied-navigation')!;
+/** The GNSS chapter's diagram: doc 45 trial 1. Its text quotes only numbers read from that record. */
+const leg = gnssRecord.sitl_leg_doc45;
+const G = gnssText(layout(leg.trials[0] as unknown as Trial));
 const cad = PROJECTS.find((p) => p.slug === 'cadastraai')!;
 const depth = PROJECTS.find((p) => p.slug === 'depth-wizard')!;
 const INDEX = [dronecore, gnss, cad, depth];
+const TITLES = Object.fromEntries(PROJECTS.map((p) => [p.slug, p.title])) as Record<(typeof SKILLS)[number]['project'], string>;
 /** In-page chapters, for the jump rail. */
 const RAIL = [
   { id: 'dronecore', label: 'dronecore' },
@@ -58,13 +67,13 @@ export default function Home() {
           <a href="#about" className="v4-nav-about">
             About
           </a>
-          <a href={RESUME_PDF}>Résumé</a>
+          <ResumeLink>Résumé</ResumeLink>
           <a href="#contact">Contact</a>
           <ViewOptions />
         </nav>
       </header>
 
-      <Experience />
+      <Experience gnssLabels={G.labels} />
       <div className="v4-scrim" aria-hidden />
       <Rail items={RAIL} />
 
@@ -83,9 +92,7 @@ export default function Home() {
             <a href="#dronecore" className="v4-btn">
               Selected work
             </a>
-            <a href={RESUME_PDF} className="v4-link">
-              Résumé (PDF)
-            </a>
+            <ResumeLink className="v4-link">Résumé (PDF)</ResumeLink>
             <a href={`mailto:${EMAIL}`} className="v4-link">
               Email
             </a>
@@ -155,7 +162,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section data-chapter="gnss" id="gnss" className="v4-chapter" aria-labelledby="v4-gn">
+      <section data-chapter="gnss" id="gnss" className="v4-chapter v4-chapter-gnss" aria-labelledby="v4-gn">
         <div className="v4-sticky">
           <div className="v4-panel">
             <div className="v4-copy">
@@ -166,7 +173,7 @@ export default function Home() {
               <p className="v4-line">{gnss.line}</p>
               <p className="v4-result">
                 A 1 km leg with GNSS off, in ArduCopter SITL: met its three limits in 2 of 2 trials{' '}
-                <span>(worst navigation error 9.06 m)</span>
+                <span>(worst navigation error {G.worstRecord} m)</span>
               </p>
               <p className="v4-result-2">
                 EuRoC trajectory error {eurocLo}–{eurocHi} m RMSE <span>(recorded data, 3 sequences)</span>
@@ -174,19 +181,104 @@ export default function Home() {
               <Link href={`/work/${gnss.slug}`} className="v4-link v4-arrow">
                 Case study
               </Link>
+              {/* The diagram's story, one step per stage of the scroll. Every step stays in the document for
+                  screen readers and the still version; in 3D the current one is shown. */}
+              <div id="v4-gnss-story" className="v4-story" data-step="1">
+                <p className="v4-stepbar" aria-hidden>
+                  {['The test', 'Route', 'Error', '3σ', 'Outcome'].map((t, i) => (
+                    <span key={t}>
+                      {i + 1} {t}
+                    </span>
+                  ))}
+                </p>
+                <ol aria-label="How to read the diagram, step by step">
+                  <li>
+                    <strong>The test.</strong> GNSS is switched off over home. In simulation, the aircraft flies{' '}
+                    {leg.leg_m} m out and back along one line at {leg.alt_m} m, navigating by its downward camera:
+                    how far the ground moves between frames, and occasional map fixes against a reference map.
+                  </li>
+                  <li>
+                    <strong>The route.</strong> The black line is where the aircraft really was, from the simulator.
+                    Out and back were flown on the same line; they are drawn as two lanes {2 * G_LANE} m apart so both
+                    show. Arrows give the direction, ticks the distance from home.
+                  </li>
+                  <li>
+                    <strong>The error.</strong> Copper is how far the onboard estimate was from the truth, every 5 s;
+                    the ring is that distance now. The estimate lay somewhere on the ring: the record keeps the
+                    distance, not the direction. With no map fix for about {G.gapS} s round the turn, it reached{' '}
+                    {G.worst} m.
+                  </li>
+                  <li>
+                    <strong>The 3σ.</strong> The pale band with dashed edges is the filter’s own 3σ: the error it
+                    expected to stay within. A navigator that is wrong and knows it can still be used. Here the error
+                    stayed inside the 3σ at every sample.
+                  </li>
+                  <li>
+                    <strong>The outcome.</strong> Descending over home with no new map fixes, the 3σ kept growing. At
+                    T+{G.request} s it passed the {G.margin} m margin and the guard asked to land; touchdown was{' '}
+                    {G.touchdown} m from the start. The script fails any land request over home, so the evidence
+                    matrix counts this leg 0/2.
+                  </li>
+                </ol>
+              </div>
+              <p className="v4-readout" aria-hidden>
+                <span id="v4-g-clock">T+000 s</span>
+                <span>
+                  <span id="v4-g-dist">0 m</span> from home
+                </span>
+                <span>
+                  error <span id="v4-g-err">0.0 m</span>
+                </span>
+                <span>
+                  3σ <span id="v4-g-sig">0.0 m</span>
+                </span>
+              </p>
+              <ul className="v4-legend" aria-label="Legend">
+                <li>
+                  <svg viewBox="0 0 28 12" aria-hidden>
+                    <path d="M1 6H24" stroke="#1c2220" strokeWidth="2" />
+                    <path d="M20 2.5 27 6l-7 3.5z" fill="#1c2220" />
+                  </svg>
+                  True route (simulator)
+                </li>
+                <li>
+                  <svg viewBox="0 0 28 12" aria-hidden>
+                    <rect x="1" y="3.5" width="26" height="5" fill="#b0623a" />
+                  </svg>
+                  Estimate’s error, as a half-width
+                </li>
+                <li>
+                  <svg viewBox="0 0 28 12" aria-hidden>
+                    <rect x="1" y="1.5" width="26" height="9" fill="#8fa38c" fillOpacity="0.45" />
+                    <path d="M1 1.5H27M1 10.5H27" stroke="#4f6253" strokeWidth="1.2" strokeDasharray="3 2" />
+                  </svg>
+                  Filter’s 3σ, as a half-width
+                </li>
+                <li>
+                  <svg viewBox="0 0 28 12" aria-hidden>
+                    <path d="M1 6H27" stroke="#1c2220" strokeWidth="1" strokeOpacity="0.35" />
+                    <path d="M10 2V10M15 2V10" stroke="#1c2220" strokeWidth="1.2" />
+                  </svg>
+                  Map fix accepted
+                </li>
+                <li>
+                  <svg viewBox="0 0 28 12" aria-hidden>
+                    <circle cx="14" cy="6" r="4.6" fill="none" stroke="#1c2220" strokeWidth="1.3" strokeDasharray="0.6 2" strokeLinecap="round" />
+                  </svg>
+                  {G.margin} m margin for the 3σ
+                </li>
+              </ul>
             </div>
             <div className="v4-scene-slot" aria-hidden />
             <p className="v4-caption">
-              Trial 1 of doc 45: out 500 m and back at 100 m, GNSS off, drawn on the model’s plateau. Along the plateau is
-              position on the leg, across it is time. The pale band is the filter’s own 3σ bound, the copper band its actual error against the
-              simulator’s truth, both drawn three times wider than the track’s scale. The evidence matrix counts this
-              leg 0/2, because its script fails any land request over home.
+              Trial 1 of doc 45 ({leg.autopilot}), drawn from its 5 s trace on the model’s plateau. Widths are at the
+              route’s scale; T+ counts from GNSS off. The evidence matrix counts the leg 0/2 for its land request.
             </p>
           </div>
           <Image
             className="v4-poster"
             src="/v4/gnss-map.webp"
-            alt="Render of the site model as a contour map with the recorded GNSS-denied leg drawn across its plateau: the track, its 3σ bound and its navigation error"
+            alt={`The recorded GNSS-denied leg seen from above on the site model’s plateau, drawn as a hairpin: out from home, where GNSS was switched off, to the turn ${G.far} m out and back, with ticks every 100 m, the filter’s 3σ as a dashed band and the estimate’s error as a copper band, largest ${G.worst} m after about ${G.gapS} s with no map fix`}
             width={1040}
             height={694}
           />
@@ -238,6 +330,7 @@ export default function Home() {
               <h2 id="v4-dw" className="v4-h2">
                 {depth.title}
               </h2>
+              <p className="v4-new">A new sample, unrelated to the Vijayawada imagery: one GAMUS test tile from Philadelphia.</p>
               <p className="v4-line">{depth.line} Built with one teammate.</p>
               <p className="v4-result">
                 MAE {DEPTH.headline.mae} m{' '}
@@ -272,6 +365,7 @@ export default function Home() {
               trusting itself. Most of my time goes into dronecore, which I designed and built on my own.
             </p>
           </div>
+          <SkillHelix skills={SKILLS} titles={TITLES} also={RESUME_ONLY} />
           <div id="contact" className="v4-contact">
             <h2 id="v4-contact" className="v4-h3">
               Contact
@@ -287,9 +381,7 @@ export default function Home() {
               <a href={LINKEDIN} className="v4-link">
                 LinkedIn
               </a>
-              <a href={RESUME_PDF} className="v4-link">
-                Résumé (PDF)
-              </a>
+              <ResumeLink className="v4-link">Résumé (PDF)</ResumeLink>
             </p>
           </div>
         </div>

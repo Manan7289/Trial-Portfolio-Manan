@@ -1,6 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { Component, type ReactNode, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import type { GnssLabelText } from './gnss';
 import { getMode, getMotion, hasWebGL2, isReduced, serverMode, serverMotion, setMotion, setView, showStillAfterError, subscribe } from './mode';
 
 const World = dynamic(() => import('./World'), { ssr: false });
@@ -12,7 +13,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-export default function Experience() {
+export default function Experience({ gnssLabels }: { gnssLabels?: GnssLabelText }) {
   const mode = useSyncExternalStore(subscribe, getMode, serverMode);
   const reduced = useSyncExternalStore(subscribe, isReduced, () => false);
   const initialized = useRef(false);
@@ -32,7 +33,7 @@ export default function Experience() {
       delete root.dataset.v4Motion;
     };
   }, [mode, reduced]);
-  return mode === '3d' ? <SceneBoundary><World reduced={reduced} /></SceneBoundary> : null;
+  return mode === '3d' ? <SceneBoundary><World reduced={reduced} gnssLabels={gnssLabels} /></SceneBoundary> : null;
 }
 
 export function ViewOptions() {

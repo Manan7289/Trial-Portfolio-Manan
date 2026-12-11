@@ -19,6 +19,9 @@
 
 ## Waiting on Manan
 
+- [ ] Review branch `portfolio-v4.3-cinematic` locally (`docs/v4-3/README.md`); approve pushing it, then merging and
+      deploying
+
 - [ ] Review `portfolio-v2.1` locally; approve pushing it (and later merging and deploying)
 
 - [ ] Review the site locally (`npm run build`, then `npx next start -p 3100`)

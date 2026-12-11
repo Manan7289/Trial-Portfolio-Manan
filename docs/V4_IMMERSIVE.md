@@ -1,6 +1,8 @@
 # V4: "Autonomous Worlds", immersive homepage prototype
 
 For the independent review of deployed commit `4f71ef7`, see the [V4.1 rendering audit](v4-audit/README.md) for browser evidence and matched-resolution measurements.
+For V4.3 (transitions, GNSS chapter, skills helix, résumé preview; branch `portfolio-v4.3-cinematic`), see the
+[V4.3 report](v4-3/README.md).
 
 Built on branch `portfolio-v4-immersive`, reviewed at `/v4`, and since 11 Dec 2026 the homepage at `/` (`app/page.tsx`,
 styles in `app/home.css`; `/v4` redirects to `/`). The v2.1 homepage sections in `components/home/` are no longer
@@ -88,16 +90,29 @@ components/v4/terrain.ts     procedural terraced terrain + strata skirts, two-sc
 components/v4/SiteModel.tsx  terrain meshes and shader patches (layer intro, riser stone, survey grid, strata beds,
                              contour-map mode for GNSS/CadastraAI); grain from one baked 256² tileable texture, not
                              per-fragment noise; graphite plinth
-components/v4/FlightPath.tsx recorded path as a screen-space copper line drawn up to the aircraft; pads from the record
+components/v4/FlightPath.tsx recorded path as a screen-space copper line drawn up to the aircraft; pads from the record;
+                             poses the aircraft from the flyby tables, then at the record's positions
+components/v4/flyby.ts       V4.3: the illustrative intro flyby, precomputed: Catmull-Rom path by arc length, smoothed
+                             heading, bank from turn rate (≤ 24°), pitch and flare; attitude slerped between samples
+components/v4/rig.ts         V4.3: the orbital camera rig (target, azimuth, elevation, distance) and its named poses
 components/v4/Quad.tsx       procedural illustrative quadcopter
+components/v4/gnss.ts        V4.3: lays out doc 45 trial 1 (gnss.json) for the GNSS chapter and derives every number and
+                             label the chapter quotes
 components/v4/Stage.tsx      chapters 02–04 drawn on the model's own plateau (no separate floor exhibits):
-                             GNSS: SITL leg doc 45 trial 1 (gnss.json); the model turns into a contour map, along the
-                             plateau is position on the leg, across it is time; track, 3σ bound and nav error (bands
-                             drawn 3× wider than the track's scale). CadastraAI: top-down, the team's workbench layers
-                             on the Singh Nagar orthoimage (buildings → land cover → parcels), revealed by a GLSL scan
-                             wipe. Depth Wizard: GAMUS tile PHL_4529 wiped in as imagery, then raised by morph targets
-                             to LiDAR truth and then the model's prediction, at true scale
+                             GNSS: the true route as two lanes (out, back) with arrows and 100 m ticks, the estimate's
+                             error as a copper band and a ring, the filter's 3σ as a dashed-edged band, map-fix ticks,
+                             the 20 m margin at home; every width at the route's scale, nothing smoothed. CadastraAI:
+                             top-down, the team's workbench layers on the Singh Nagar orthoimage (roofs → land cover →
+                             parcels), each revealed over the last behind a hairline edge. Depth Wizard: GAMUS tile
+                             PHL_4529 opened as imagery, then raised by morph targets to LiDAR truth and then the
+                             model's prediction, at true scale
+components/v4/SkillHelix.tsx V4.3: the closing section's skills helix, CSS 3D (no WebGL): scroll, drag and keys turn it;
+                             flat list under reduced motion
 components/v4/Rail.tsx       fixed chapter rail (≥ 1100 px): anchors, current chapter marked aria-current
+components/site/ResumeLink.tsx, ResumeDialog.tsx
+                             V4.3: every résumé link opens a modal preview (native <dialog>, loaded on demand); the
+                             link still points at the PDF
+lib/scene-pause.ts           V4.3: lets the dialog pause the canvas (frameloop "never") while it is open
 ```
 
 Rules: no React state per frame; scene objects are mutated in `useFrame` from the timeline values; the canvas renders
@@ -117,6 +132,14 @@ loads after the HTML is painted; the WebGL context is disposed on unmount.
 | Frame time while scrolling | ≤ 16.7 ms median on a recent laptop (measured, not assumed) | usable; fallback below |
 | Idle | 0 requested frames after the camera settles | same |
 | LCP element | the HTML name, never animated from opacity 0 | same |
+
+### V4.3 (12 Dec 2026, local production builds, `9a042ad` against `portfolio-v4.3-cinematic`)
+
+Full tables, method and raw data in the [V4.3 report](v4-3/README.md#performance). In short: at 1280 × 720 the two
+builds measure the same (median 16.7 ms, p95 16.9 ms, 0 intervals over 33 ms scrolling up). At 1920 × 1080 on this
+integrated GPU, V4.3 has more slow intervals scrolling up (110 against 71 over 33 ms, mostly in GNSS and CadastraAI).
+Idle and dialog-open draw calls are 0; CLS over a full scroll fell from about 0.0011 to 0.0002–0.0005. Initial JS
+grew 3.8 kB gzip, CSS 1.5 kB, HTML 4.3 kB.
 
 ### V4.1 (11 Dec 2026, local production build, same machine and method)
 

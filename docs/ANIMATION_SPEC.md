@@ -99,6 +99,36 @@ pauses them in hidden tabs. The mission viewer runs only while visible and playi
 final frame. `RevealObserver` marks every reveal `data-in` at once instead of observing. `.flow-edge` stops, view
 transitions are off, and the mission viewer starts at the end of its recording with the scrub bar available.
 
+## V4 homepage scene (V4.3)
+
+The immersive homepage (`components/v4/`) runs on one paused GSAP timeline whose position is the page's scroll
+fraction, damped. Motion there follows the same rule as above: it shows sequence, and recorded data plays on its own
+clock (in the dronecore and GNSS chapters, scroll position is mission time, linear).
+
+| Transition | Motion | Why this one |
+|---|---|---|
+| Intro → dronecore | The base camera descends while an illustrative aircraft (labelled so) flies past it onto the take-off pad; the camera locks on, chases it, and ends on the recorded mission's first follow pose | Introduces the subject and hands over to the record without a cut |
+| dronecore → GNSS | Crane off the landed aircraft to an overview, then a swing round to the east while rising; the terrain turns into a contour map | The camera stops before any data is drawn, so camera motion and data playback never overlap |
+| GNSS → CadastraAI | The view turns north-up as it climbs to vertical; the hills press flat into a map; the orthophoto opens from the centre and each layer is revealed over the last | A mapping product is read from above |
+| CadastraAI → Depth Wizard | Tip out of the vertical and orbit while the map rises back into terrain; the new tile opens flat, then rises at true scale to LiDAR, then to the prediction | Flat to 3D is what the model does; the tile is marked as a new, unrelated sample |
+| Depth Wizard → close | Long pull-back to the side opposite the hero; the light warms | Ends the story on the whole model, still, under the closing text |
+
+Inside the GNSS chapter the camera is still and the record is told in steps (route, error in recorded time, 3σ,
+outcome), each a fixed share of the section's scroll.
+
+**Skills helix.** The one rotating element on the site. It turns only with scroll, a sideways drag or the arrow,
+Home and End keys; it never moves while idle. The front name grows by `scale` (not font size, so no layout shift).
+
+**Résumé dialog.** The panel fades and rises 10 px over 180 ms and the backdrop fades, only when motion is allowed; the
+canvas stops drawing while it is open.
+
+**Chapter rail.** Each anchor lands where its scene has formed (negative `scroll-margin-top` on GNSS, CadastraAI and
+Depth Wizard), not mid-transition.
+
+**Reduced motion** (OS setting or the header's View options). The scene stays but scroll no longer scrubs it: each
+chapter shows one settled view, the camera changes only between chapters without tweening, pointer parallax is off,
+the helix is a flat list and the dialog has no entry animation. The Light version has no WebGL at all.
+
 ## Rules that came from measurement
 
 - **Never start the LCP element at opacity 0.** With the hero lede fading in from 0, homepage LCP was 5.1 s at 4× CPU

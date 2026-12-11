@@ -3,6 +3,9 @@
 Written 2026-12-10 for a reviewer who has not seen this project (for example an OpenAI Codex session). Read
 `AGENTS.md` first: its rules bind any agent working here.
 
+For the V4.3 homepage work (branch `portfolio-v4.3-cinematic`, 2026-12-12), start with `docs/v4-3/README.md`: what
+changed, the evidence, the measurements, the known weaknesses and step-by-step review instructions.
+
 ## What this is
 
 Manan Garg's portfolio for robotics and autonomy software roles. Next 16.5.1 (App Router, webpack build), React

@@ -2,6 +2,32 @@
 
 Self-review passes on the production build (`next start -p 3100`), newest first. Only measured results are recorded.
 
+## Pass 7 — 2026-12-12: V4.3 transitions, GNSS, skills helix, résumé preview (branch `portfolio-v4.3-cinematic`, not pushed)
+
+Baseline `9a042ad` (main, the live site). Full report with evidence images, measurements and weaknesses:
+[docs/v4-3/README.md](v4-3/README.md).
+
+**Built**: five distinct chapter transitions, an illustrative intro flyby (Catmull-Rom by arc length, banked turns,
+slerped attitude, labelled not recorded), a step-by-step GNSS chapter from doc 45 trial 1 with labelled reference,
+error, 3σ, map fixes and outcome (camera option B of two prototypes), a skills helix in the closing section (option
+B of two prototypes), a modal résumé preview on every résumé link.
+
+**Defects found and fixed in the two refinement passes**
+1. Depth Wizard tile under the text column on wide screens (pre-existing): exhibits are now centred between the copy
+   and the rail.
+2. Chapter-rail jumps landed mid-transition (GNSS showed no record): negative scroll margins.
+3. CadastraAI's top-down map rolled up to 0.56 rad with pointer parallax (pre-existing): up-vector blend near
+   vertical.
+4. Helix front name changed font size, a layout shift (CLS 0.0055 over a full scroll): now a scale (0.0002–0.0005).
+5. Copper link text 4.49:1 at 13 px: `--v4-copper` #a4552f → #a0532e (4.66:1).
+6. Helix neighbours of the front name at 3.6:1: gentler fade; they pass.
+
+**Measured**: tsc, eslint clean; data tests 8/8; build 21 routes; reverse scroll identical; rail jumps settle in
+Full and Reduced motion; axe 0 violations in reduced motion and on a case study (far-side helix names are a
+documented exception); matched-resolution frame intervals in the report.
+
+**Not verified**: Safari, a real phone, a screen reader, a discrete GPU.
+
 ## Pass 6 — 2026-12-11: V4.1 cinematic art direction (branch `portfolio-v4-immersive`, not deployed)
 
 Baseline: production `11138de` (Vercel `dpl_7eyzbDvnxw1EfzNjBpZx5gr1mHuh`, same as local HEAD; `/` immersive, `/v4`

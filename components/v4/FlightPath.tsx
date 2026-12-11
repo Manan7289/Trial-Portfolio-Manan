@@ -8,6 +8,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import Quad from './Quad';
 import { DT, LANDING, PAD_FIRST, PAD_NEXT, PAD_POS, PATH, PATH_COUNT, T_RECOVERY, T_START, posAt } from './mission';
 import { STATE } from './state';
+import { flyAttitude, flyPosition, flyU, groundAt } from './flyby';
 
 const COPPER = '#b0623a';
 const INK = '#1c2220';
@@ -145,20 +146,39 @@ function step(b: Built, quad: THREE.Group | null, shadow: THREE.Mesh | null, blo
 
     if (blocked) blocked.visible = t >= T_RECOVERY;
 
-    // aircraft pose
+    // aircraft pose: the illustrative flyby's precomputed pose until it touches down, then the record's position
     const q = quad;
+    const flying = STATE.fly > 0 && STATE.fly < 1;
+    let x = p[0];
+    let z = p[2];
+    let ground = 0;
+    let h = p[1];
     if (q) {
-      const i = Math.max(0, Math.min(PATH_COUNT - 1, Math.round(f)));
-      q.position.set(p[0], p[1] + 0.09, p[2]);
-      q.rotation.set(-b.pose.tilt[i], b.pose.yaw[i], 0, 'YXZ');
-      q.visible = (STATE.follow > 0.02 || STATE.camU > 0.3) && r > 0.02;
+      if (flying) {
+        const u = flyU(STATE.fly);
+        flyPosition(u, q.position);
+        flyAttitude(u, q.quaternion);
+        q.visible = r > 0.02;
+        x = q.position.x;
+        z = q.position.z;
+        ground = groundAt(x, z);
+        h = q.position.y - ground;
+      } else {
+        const i = Math.max(0, Math.min(PATH_COUNT - 1, Math.round(f)));
+        q.position.set(p[0], p[1] + 0.09, p[2]);
+        q.rotation.set(-b.pose.tilt[i], b.pose.yaw[i], 0, 'YXZ');
+        q.visible = (STATE.follow > 0.02 || STATE.fly >= 1) && r > 0.02;
+      }
     }
     const s = shadow;
     if (s) {
-      s.position.set(p[0], 0.03, p[2]);
-      const k = 1 + p[1] * 0.06;
+      // off the block there is no ground to fall on
+      s.visible = Number.isFinite(ground);
+      s.position.set(x, ground + 0.03, z);
+      const k = 1 + h * 0.06;
       s.scale.set(k, k, k);
-      (s.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 - p[1] * 0.03) * Math.min(1, STATE.follow * 2) * r;
+      const shown = flying ? 1 : Math.min(1, STATE.follow * 2);
+      (s.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 - h * 0.03) * shown * r;
     }
 }
 

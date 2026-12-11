@@ -92,4 +92,16 @@ test('site facts match the extracted data where both exist', () => {
   for (const r of g.euroc.runs) assert.ok(src.includes(`ate_rmse_m: ${r.ate_rmse_m}`), `EuRoC ${r.sequence}`);
   const tests = json('data', 'dronecore', 'tests.json');
   assert.ok(src.includes(`passed: ${tests.passed}`), 'test count');
+  // the homepage GNSS chapter's trial: the figures in facts.ts are the ones the extracted trace gives
+  const t = g.sitl_leg_doc45.trials[0];
+  const at = (re) => t.guard.find(([, s]) => re.test(s))[0];
+  const fig = {
+    mapFixes: t.map_fixes,
+    marginM: Number(t.land_request.match(/past ([\d.]+) m/)[1]),
+    landRequestS: Math.round(at(/^LAND_REQUEST/) - at(/^LOCKED/)),
+    touchdownM: Number(t.touchdown_from_start_m.toFixed(1)),
+    sigma3MaxM: Number(t.sigma3_max_m.toFixed(1)),
+  };
+  for (const [k, v] of Object.entries(fig)) assert.ok(src.includes(`${k}: ${v}`), `GNSS homepage trial ${k} = ${v}`);
+  assert.equal(t.inside_3sigma_before_land_request, 1, 'error inside 3σ on every row before the land request');
 });

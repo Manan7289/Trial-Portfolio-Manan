@@ -11,12 +11,18 @@ import { STATE } from './state';
  *
  * uLevel: the intro "stacks" the model. Every vertex above the level is held at the level, so terraces appear one
  * layer at a time, like a contour model being assembled. Shadows use matching depth materials.
+ *
+ * uFlat: for the CadastraAI chapter the hills press down into the plane of the plateau, so the model becomes a flat
+ * map for the orthoimage. Everything printed on the terrain (contours, tool marks, grid) is computed from the height
+ * before flattening (vH) and the original normal, so the contour map stays printed on the flattened sheet.
  */
 
 const LEVEL_VERTEX = /* glsl */ `
   uniform float uLevel;
+  uniform float uFlat;
   varying vec3 vWPos;
   varying vec3 vWNormal;
+  varying float vH;
 `;
 
 /**
@@ -90,17 +96,26 @@ function patchVertex(shader: THREE.WebGLProgramParametersWithUniforms, withNorma
     '#include <begin_vertex>',
     `#include <begin_vertex>
      if (transformed.y > uLevel) transformed.y = uLevel;
+     vH = transformed.y;
+     if (transformed.y > 0.0) transformed.y *= 1.0 - uFlat;
      vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
      vWNormal = normalize(mat3(modelMatrix) * ${withNormal ? 'objectNormal' : 'vec3(0.0, 1.0, 0.0)'});`,
   );
 }
 
-type Uniforms = { uLevel: { value: number }; uGrid: { value: number }; uMap: { value: number }; uClose: { value: number } };
+type Uniforms = {
+  uLevel: { value: number };
+  uFlat: { value: number };
+  uGrid: { value: number };
+  uMap: { value: number };
+  uClose: { value: number };
+};
 
 /** Per frame: the intro level and the plateau grid, from the shared state. */
 function applyState(u: Uniforms, maxH: number) {
   const b = STATE.build;
   u.uLevel.value = b >= 1 ? 1e4 : -0.001 + b * maxH;
+  u.uFlat.value = STATE.flat;
   u.uGrid.value = STATE.grid;
   u.uMap.value = STATE.map;
   u.uClose.value = STATE.follow;
@@ -114,6 +129,7 @@ export default function SiteModel({ grid }: { grid: number }) {
     const uniforms = {
       tGrain: { value: makeGrain() },
       uLevel: { value: 0 },
+      uFlat: { value: 0 },
       uGrid: { value: 0 },
       uMap: { value: 0 },
       uClose: { value: 0 },
@@ -132,8 +148,8 @@ export default function SiteModel({ grid }: { grid: number }) {
       shader.vertexShader = shader.vertexShader
         .replace('void main() {', 'attribute float aOcc;\nvarying float vOcc;\nvoid main() {\n  vOcc = aOcc;');
       shader.fragmentShader =
-        `uniform float uGrid; uniform float uMap; uniform float uClose; uniform vec3 uStone; uniform vec3 uInk; uniform vec3 uPaper;
-         varying vec3 vWPos; varying vec3 vWNormal; varying float vOcc;
+        `uniform float uGrid; uniform float uMap; uniform float uClose; uniform float uFlat; uniform vec3 uStone; uniform vec3 uInk; uniform vec3 uPaper;
+         varying vec3 vWPos; varying vec3 vWNormal; varying float vOcc; varying float vH;
          ${NOISE_GLSL}\n` +
         shader.fragmentShader
           .replace(
@@ -143,24 +159,24 @@ export default function SiteModel({ grid }: { grid: number }) {
            float gr = grain(vWPos.xz * 0.42);
            // In the close flight view, distinguish the flat treads from the cut faces.
            // Interpolated vertex normals alone spread a single edge across several metres.
-           float level = vWPos.y / ${STEP.toFixed(2)};
+           float level = vH / ${STEP.toFixed(2)};
            float bevel = abs(fract(level + 0.5) - 0.5);
            float cut = smoothstep(0.007, 0.055 + fwidth(level), bevel);
            float riser = mix(1.0 - smoothstep(0.6, 0.92, vWNormal.y), cut, uClose);
            vec3 face = normalize(vec3(vWNormal.x * cut, mix(1.0, 0.32, cut), vWNormal.z * cut));
            diffuseColor.rgb *= 0.95 + 0.08 * gr;
            // risers read as cut stone: horizontal tool marks and a darker body
-           float phase = vWPos.y * 11.0 + vn(vWPos.xz * 0.8) * 3.0;
+           float phase = vH * 11.0 + vn(vWPos.xz * 0.8) * 3.0;
            float chisel = 0.5 + 0.5 * sin(phase) * (1.0 - smoothstep(1.0, 3.14, fwidth(phase)));
            vec3 stone = uStone * (0.95 + 0.05 * chisel) * (0.94 + 0.1 * gr);
            diffuseColor.rgb = mix(diffuseColor.rgb, stone, riser * 0.88);
            // a graphite hairline where each riser meets the tread above it
            float lip = smoothstep(0.86, 0.93, vWNormal.y) * (1.0 - smoothstep(0.93, 0.985, vWNormal.y));
-           diffuseColor.rgb = mix(diffuseColor.rgb, uInk, lip * 0.4 * step(0.5, vWPos.y));
+           diffuseColor.rgb = mix(diffuseColor.rgb, uInk, lip * 0.4 * step(0.5, vH));
            // survey grid on the plateau, aligned to the record's origin (the take-off point): 10 m and 50 m
            // uniform branches: the grid and the map cost nothing while they are off
            if (uGrid > 0.001) {
-             float plate = 1.0 - smoothstep(0.05, 0.6, vWPos.y);
+             float plate = 1.0 - smoothstep(0.05, 0.6, vH);
              vec2 g = vWPos.xz / 10.0;
              vec2 fw = max(fwidth(g), vec2(1e-4));
              vec2 a = abs(fract(g - 0.5) - 0.5) / fw;
@@ -174,7 +190,7 @@ export default function SiteModel({ grid }: { grid: number }) {
            // map mode: the model becomes its own contour map. Paper on the treads, ink on the risers (each riser is
            // one contour), every fifth contour heavier, a little hill-shade kept from the baked occlusion.
            if (uMap > 0.001) {
-             float idx = 1.0 - smoothstep(0.03, 0.09, abs(fract(vWPos.y / ${(STEP * 5).toFixed(2)} + 0.5) - 0.5));
+             float idx = 1.0 - smoothstep(0.03, 0.09, abs(fract(vH / ${(STEP * 5).toFixed(2)} + 0.5) - 0.5));
              float contour = riser * (0.45 + 0.4 * idx);
              vec3 paper = uPaper * mix(0.97, 1.0, vOcc);
              vec3 mapped = mix(paper, uInk, contour);
@@ -184,7 +200,9 @@ export default function SiteModel({ grid }: { grid: number }) {
           .replace(
             '#include <normal_fragment_begin>',
             `#include <normal_fragment_begin>
-             normal = normalize(mix(normal, mat3(viewMatrix) * face, uClose * 0.65));`,
+             normal = normalize(mix(normal, mat3(viewMatrix) * face, uClose * 0.65));
+             // pressed flat, the sheet is lit as a sheet; a trace of the old relief stays as printed hill-shade
+             normal = normalize(mix(normal, mat3(viewMatrix) * vec3(0.0, 1.0, 0.0), uFlat * 0.85));`,
           )
           .replace(
             '#include <shadowmap_pars_fragment>',
@@ -252,10 +270,11 @@ export default function SiteModel({ grid }: { grid: number }) {
     const depthPatch = (m: THREE.MeshDepthMaterial) => {
       m.onBeforeCompile = (shader) => {
         Object.assign(shader.uniforms, uniforms);
-        shader.vertexShader = 'uniform float uLevel;\n' + shader.vertexShader.replace(
+        shader.vertexShader = 'uniform float uLevel;\nuniform float uFlat;\n' + shader.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-           if (transformed.y > uLevel) transformed.y = uLevel;`,
+           if (transformed.y > uLevel) transformed.y = uLevel;
+           if (transformed.y > 0.0) transformed.y *= 1.0 - uFlat;`,
         );
       };
       return m;

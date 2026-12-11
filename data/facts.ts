@@ -47,6 +47,11 @@ export const GNSS = {
   drift43: '1.38–1.55 %',
   drift44: '0.92–1.18 %',
   legDoc45: 'met its three limits in 2 of 2 trials (ArduCopter SITL, doc 45)',
+  /**
+   * The homepage GNSS chapter draws trial 1 of doc 45. Its figures are computed from public/data/dronecore/gnss.json
+   * by components/v4/gnss.ts; these are the values that file gives, for the data test to hold them to. Tier: sitl.
+   */
+  homepageTrial: { mapFixes: 108, marginM: 20, landRequestS: 307, touchdownM: 6.5, sigma3MaxM: 28.5 },
 };
 
 /** cadstrai README and results/summary.md. */
