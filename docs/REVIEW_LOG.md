@@ -2,6 +2,36 @@
 
 Self-review passes on the production build (`next start -p 3100`), newest first. Only measured results are recorded.
 
+## Pass 6 — 2026-12-11: V4.1 cinematic art direction (branch `portfolio-v4-immersive`, not deployed)
+
+Baseline: production `11138de` (Vercel `dpl_7eyzbDvnxw1EfzNjBpZx5gr1mHuh`, same as local HEAD; `/` immersive, `/v4`
+a 307 to `/`). Compared in a visible Chrome window against igloo.inc. Screenshots in `.v4-shots/v41-before`,
+`.v4-shots/v41-after` and `.v4-shots/v41-before-after.jpg`.
+
+**Observed defects in the baseline**
+1. Chapters 02–04 were separate plinths on an empty floor; the camera left the model to visit them, so the "one world"
+   broke into three unrelated displays.
+2. The CadastraAI exhibit showed Inria error maps lifting off a crop: Inria imagery is not Indian, and the layered maps
+   read as a floating UI, not as the workbench the team built.
+3. Down-scroll in dronecore dropped frames (33 frames over 33 ms there); adaptive DPR fell to 1.25.
+4. No way to reach a project without scrolling the story; no About section on the homepage.
+5. Lighthouse: caption contrast 4.08:1 (12 px, `--v4-ink-3`); CLS 0.132 from the header and hero text reflowing.
+
+**Changes**
+- Model: two-scale cavity AO, broad strata beds with laminae and seams, graphite plinth, baked grain texture.
+- Chapters on the plateau (`Stage.tsx`): GNSS as a contour map with the recorded leg; CadastraAI top-down with the
+  workbench layers on the Singh Nagar orthoimage (teammates' models labelled); Depth Wizard imagery wiped in, then
+  raised to LiDAR truth and the prediction. Closing pull-back to the whole model under warm light.
+- Hero project index, chapter rail, About in the header and close panel, "Light version" toggle wording.
+- Reduced motion: stationary per chapter.
+- `--v4-ink-3` #6b736e → #5b635e (5.2:1); pre-paint 3D flag; toggle placeholder sized; index as a grid.
+
+**Measured after**: see V4_IMMERSIVE §5 (V4.1). Lighthouse desktop a11y/BP/SEO 100/100/100; no layout shifts on load;
+every in-page anchor exists and every internal link returns 200; rail jump then Back returns to the top.
+
+**Not verified**: a real phone, a discrete GPU, GPU time per frame, full-motion behaviour with the OS
+reduced-motion setting off (tested by overriding `matchMedia`).
+
 ## Pass 5 — 2026-12-10: V2.1 creative and motion audit (branch `portfolio-v2.1`)
 
 Baseline: production (`main`, `81e137c`, plan-view hero, Fraunces) and local `portfolio-v2` (`cf90946`, Plex,

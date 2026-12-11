@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import localFont from 'next/font/local';
 import Experience, { ThreeToggle } from '@/components/v4/Experience';
+import Rail from '@/components/v4/Rail';
 import { CADASTRA, DRONECORE, EUROC, DEPTH } from '@/data/facts';
 import { PROJECTS } from '@/data/projects';
 import { AVAILABILITY, EMAIL, GITHUB, LINKEDIN, RESUME_PDF } from '@/data/site';
@@ -28,16 +29,35 @@ const eurocHi = Math.max(...EUROC.map((e) => e.ate_rmse_m)).toFixed(3);
 const gnss = PROJECTS.find((p) => p.slug === 'gnss-denied-navigation')!;
 const cad = PROJECTS.find((p) => p.slug === 'cadastraai')!;
 const depth = PROJECTS.find((p) => p.slug === 'depth-wizard')!;
+const INDEX = [dronecore, gnss, cad, depth];
+/** In-page chapters, for the jump rail. */
+const RAIL = [
+  { id: 'dronecore', label: 'dronecore' },
+  { id: 'gnss', label: 'Navigation without GNSS' },
+  { id: 'cadastraai', label: 'CadastraAI' },
+  { id: 'depth-wizard', label: 'Depth Wizard' },
+  { id: 'about', label: 'About and contact' },
+];
 
 export default function Home() {
   return (
     <div className={`v4 ${manrope.variable}`}>
+      {/* Decide 3D or still before the first paint (the hydrated gate confirms it), so the layout does not shift. */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html:
+            "try{if(localStorage.getItem('v4-3d')!=='off'&&'WebGL2RenderingContext' in window)document.documentElement.dataset.v4='3d'}catch(e){}",
+        }}
+      />
       <header className="v4-bar">
         <Link href="/" className="v4-mark">
           Manan Garg
         </Link>
         <nav aria-label="Primary" className="v4-nav">
           <a href="#work">Work</a>
+          <a href="#about" className="v4-nav-about">
+            About
+          </a>
           <a href={RESUME_PDF}>Résumé</a>
           <a href="#contact">Contact</a>
           <ThreeToggle />
@@ -46,6 +66,7 @@ export default function Home() {
 
       <Experience />
       <div className="v4-scrim" aria-hidden />
+      <Rail items={RAIL} />
 
       <section data-chapter="hero" className="v4-hero" aria-labelledby="v4-name">
         <div className="v4-hero-text">
@@ -59,7 +80,7 @@ export default function Home() {
             software-in-the-loop; not yet flown.
           </p>
           <p className="v4-links">
-            <a href="#work" className="v4-btn">
+            <a href="#dronecore" className="v4-btn">
               Selected work
             </a>
             <a href={RESUME_PDF} className="v4-link">
@@ -69,15 +90,26 @@ export default function Home() {
               Email
             </a>
           </p>
+          {/* every project one click away, without the scroll journey */}
+          <nav id="work" className="v4-index" aria-label="Projects">
+            <ol>
+              {INDEX.map((p, i) => (
+                <li key={p.slug}>
+                  <span aria-hidden>{String(i + 1).padStart(2, '0')}</span>
+                  <Link href={`/work/${p.slug}`}>{p.title}</Link>
+                </li>
+              ))}
+            </ol>
+          </nav>
         </div>
-        <p className="v4-cue">Scroll to follow one recorded mission</p>
+        <p className="v4-cue">Scroll to follow one recorded mission, or open a project directly</p>
         {/* still version: a render of the same scene; the terrain is decoration */}
         <Image
           className="v4-poster"
           src="/v4/site-model.webp"
           alt="Render of the site: stepped hills on a stone base, the decorative setting for the recorded mission"
           width={1416}
-          height={768}
+          height={769}
         />
       </section>
 
@@ -120,7 +152,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section data-chapter="gnss" id="work" className="v4-chapter" aria-labelledby="v4-gn">
+      <section data-chapter="gnss" id="gnss" className="v4-chapter" aria-labelledby="v4-gn">
         <div className="v4-sticky">
           <div className="v4-panel">
             <p className="v4-count">02 / 04</p>
@@ -139,16 +171,23 @@ export default function Home() {
               Case study
             </Link>
             <p className="v4-caption">
-              Trial 1 of doc 45: out 500 m and back at 100 m, GNSS off. Across the plinth is position along the leg,
-              down it is time. The pale band is the filter’s own 3σ bound, the copper band its actual error against the
+              Trial 1 of doc 45: out 500 m and back at 100 m, GNSS off, drawn on the model’s plateau. Along the plateau is
+              position on the leg, across it is time. The pale band is the filter’s own 3σ bound, the copper band its actual error against the
               simulator’s truth, both drawn three times wider than the track’s scale. The evidence matrix counts this
               leg 0/2, because its script fails any land request over home.
             </p>
           </div>
+          <Image
+            className="v4-poster"
+            src="/v4/gnss-map.webp"
+            alt="Render of the site model as a contour map with the recorded GNSS-denied leg drawn across its plateau: the track, its 3σ bound and its navigation error"
+            width={1040}
+            height={694}
+          />
         </div>
       </section>
 
-      <section data-chapter="cadastraai" className="v4-chapter" aria-labelledby="v4-ca">
+      <section data-chapter="cadastraai" id="cadastraai" className="v4-chapter" aria-labelledby="v4-ca">
         <div className="v4-sticky">
           <div className="v4-panel">
             <p className="v4-count">03 / 04</p>
@@ -170,19 +209,19 @@ export default function Home() {
               Case study
             </Link>
             <p className="v4-caption">
-              An Inria test crop with two error maps above it: the hackathon U-Net (E1) and the study’s SegFormer-B2
-              (E4). Copper is a false positive, sage a missed building. Crops of the study’s report figure; per-crop
-              scores are not the test-set metric.
+              The team’s workbench on drone orthoimagery of Singh Nagar, Vijayawada (OpenAerialMap, 2.9 cm): roofs, land
+              cover, then parcels. The roof and parcel models are teammates’ work. The IoU above is from my study on the
+              Inria benchmark, which is not Indian imagery; see the case study.
             </p>
           </div>
           <figure className="v4-still-fig" aria-hidden>
-            <Image src="/work/cadastraai/inria-2-image.webp" alt="" width={366} height={366} />
-            <Image src="/work/cadastraai/inria-2-e4-error.png" alt="" width={366} height={366} />
+            <Image src="/work/cadastraai/workbench/buildings.webp" alt="" width={566} height={494} />
+            <Image src="/work/cadastraai/workbench/parcels.webp" alt="" width={566} height={494} />
           </figure>
         </div>
       </section>
 
-      <section data-chapter="depth" className="v4-chapter" aria-labelledby="v4-dw">
+      <section data-chapter="depth" id="depth-wizard" className="v4-chapter" aria-labelledby="v4-dw">
         <div className="v4-sticky">
           <div className="v4-panel">
             <p className="v4-count">04 / 04</p>
@@ -200,7 +239,7 @@ export default function Home() {
               Case study
             </Link>
             <p className="v4-caption">
-              GAMUS test tile PHL_4529 (Philadelphia, 338 m across) draped on its heights: first the LiDAR truth, then
+              GAMUS test tile PHL_4529 (Philadelphia, 338 m across), on the plateau, draped on its heights: first the LiDAR truth, then
               the model’s prediction, from a later run (v4_gamus_only, test MAE 1.79 m). Heights are at true scale.
             </p>
           </div>
@@ -213,6 +252,14 @@ export default function Home() {
 
       <section data-chapter="close" className="v4-close" aria-labelledby="v4-contact">
         <div className="v4-close-inner">
+          <div id="about" className="v4-about">
+            <h2 className="v4-h3">About</h2>
+            <p>
+              I’m a computer science student at Bennett University (B.Tech, 2024–2028), working on the software side of
+              autonomous aircraft: estimation, mission logic and the checks that decide when a system should stop
+              trusting itself. Most of my time goes into dronecore, which I designed and built on my own.
+            </p>
+          </div>
           <div id="contact" className="v4-contact">
             <h2 id="v4-contact" className="v4-h3">
               Contact

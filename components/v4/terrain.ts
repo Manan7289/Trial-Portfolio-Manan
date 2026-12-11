@@ -10,6 +10,7 @@ import * as THREE from 'three';
 export const SIZE = 360; // m, side of the block
 export const STEP = 4.6; // m, height of one terrace
 export const BASE = 34; // m, depth of the block below the plateau
+export const PLINTH = 7; // m, the graphite base the block stands on
 /** Centre of the block: the middle of the recorded flight area (x -4..41 east, 0..170 north). */
 export const CENTER = { x: 18, z: -85 };
 
@@ -126,34 +127,31 @@ export function buildSite(n: number): SiteGeometry {
     }
   }
 
-  // Cavity term for baked ambient occlusion: how far below its neighbourhood each vertex sits.
+  // Baked ambient occlusion from cavities at two scales: how far below its neighbourhood each vertex sits. The
+  // small radius darkens the foot of each riser, the large one the valleys between landforms.
+  const blurAt = (R: number) => {
+    const tmp = new Float32Array(N * N);
+    const out = new Float32Array(N * N);
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        let s = 0;
+        for (let d = -R; d <= R; d++) s += H[j * N + Math.min(N - 1, Math.max(0, i + d))];
+        tmp[j * N + i] = s / (2 * R + 1);
+      }
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        let s = 0;
+        for (let d = -R; d <= R; d++) s += tmp[Math.min(N - 1, Math.max(0, j + d)) * N + i];
+        out[j * N + i] = s / (2 * R + 1);
+      }
+    return out;
+  };
   const R = Math.max(2, Math.round(n / 64));
-  const blur = new Float32Array(N * N);
-  const tmp = new Float32Array(N * N);
-  for (let j = 0; j < N; j++)
-    for (let i = 0; i < N; i++) {
-      let s = 0;
-      let c = 0;
-      for (let d = -R; d <= R; d++) {
-        const ii = Math.min(N - 1, Math.max(0, i + d));
-        s += H[j * N + ii];
-        c++;
-      }
-      tmp[j * N + i] = s / c;
-    }
-  for (let j = 0; j < N; j++)
-    for (let i = 0; i < N; i++) {
-      let s = 0;
-      let c = 0;
-      for (let d = -R; d <= R; d++) {
-        const jj = Math.min(N - 1, Math.max(0, j + d));
-        s += tmp[jj * N + i];
-        c++;
-      }
-      blur[j * N + i] = s / c;
-    }
+  const near = blurAt(R);
+  const far = blurAt(R * 5);
 
   const c = new THREE.Color();
+  const ao = new Float32Array(N * N);
   for (let k = 0; k < N * N; k++) {
     const L = lay[k];
     if (L <= 0) c.copy(C_PLATEAU);
@@ -163,8 +161,11 @@ export function buildSite(n: number): SiteGeometry {
       const sage = Math.max(0, 1 - (L - 1) / 3) * 0.4;
       c.lerp(C_SAGE, sage);
     }
-    const cavity = Math.min(1, Math.max(0, (blur[k] - H[k]) / (STEP * 1.6)));
-    c.multiplyScalar(1 - 0.12 * cavity);
+    const cavNear = Math.min(1, Math.max(0, (near[k] - H[k]) / (STEP * 1.2)));
+    const cavFar = Math.min(1, Math.max(0, (far[k] - H[k]) / (STEP * 4)));
+    const occ = 1 - 0.26 * cavNear - 0.14 * cavFar;
+    ao[k] = occ;
+    c.multiplyScalar(occ);
     col[k * 3] = c.r;
     col[k * 3 + 1] = c.g;
     col[k * 3 + 2] = c.b;
@@ -190,6 +191,7 @@ export function buildSite(n: number): SiteGeometry {
   top.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   top.setAttribute('color', new THREE.BufferAttribute(col, 3));
   top.setAttribute('aLayer', new THREE.BufferAttribute(lay, 1));
+  top.setAttribute('aOcc', new THREE.BufferAttribute(ao, 1));
   top.setIndex(new THREE.BufferAttribute(idx, 1));
   top.computeVertexNormals();
   top.computeBoundingSphere();

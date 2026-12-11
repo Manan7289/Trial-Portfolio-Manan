@@ -82,15 +82,20 @@ components/v4/World.tsx      the one <Canvas>, frameloop="demand"; lazy chunk (t
                              timeline driver (native scroll listener, damped progress tween), lights, labels
 components/v4/state.ts       the single authoritative state: plain numbers driven by one paused GSAP timeline
 components/v4/mission.ts     the recorded SITL mission, resampled; pads and events parsed from the record
-components/v4/terrain.ts     procedural terraced terrain + strata skirts, baked AO in vertex colours
-components/v4/SiteModel.tsx  terrain meshes and shader patches (layer intro, riser stone, survey grid, strata)
+components/v4/terrain.ts     procedural terraced terrain + strata skirts, two-scale baked cavity AO (aOcc attribute)
+components/v4/SiteModel.tsx  terrain meshes and shader patches (layer intro, riser stone, survey grid, strata beds,
+                             contour-map mode for GNSS/CadastraAI); grain from one baked 256² tileable texture, not
+                             per-fragment noise; graphite plinth
 components/v4/FlightPath.tsx recorded path as a screen-space copper line drawn up to the aircraft; pads from the record
 components/v4/Quad.tsx       procedural illustrative quadcopter
-components/v4/Exhibits.tsx   chapters 02–04 on the studio floor, each from its project's own record:
-                             GNSS: SITL leg doc 45 trial 1 (gnss.json), along-track × time, 3σ bound and nav error
-                             drawn 3× wider than the track's scale; CadastraAI: Inria crop inria-2 with the E1 and E4
-                             error maps lifting off it (public/v4/cad-*: the case study's maps with the background made
-                             transparent); Depth Wizard: GAMUS tile PHL_4529, LiDAR truth → prediction, true scale
+components/v4/Stage.tsx      chapters 02–04 drawn on the model's own plateau (no separate floor exhibits):
+                             GNSS: SITL leg doc 45 trial 1 (gnss.json); the model turns into a contour map, along the
+                             plateau is position on the leg, across it is time; track, 3σ bound and nav error (bands
+                             drawn 3× wider than the track's scale). CadastraAI: top-down, the team's workbench layers
+                             on the Singh Nagar orthoimage (buildings → land cover → parcels), revealed by a GLSL scan
+                             wipe. Depth Wizard: GAMUS tile PHL_4529 wiped in as imagery, then raised by morph targets
+                             to LiDAR truth and then the model's prediction, at true scale
+components/v4/Rail.tsx       fixed chapter rail (≥ 1100 px): anchors, current chapter marked aria-current
 ```
 
 Rules: no React state per frame; scene objects are mutated in `useFrame` from the timeline values; the canvas renders
@@ -111,6 +116,34 @@ loads after the HTML is painted; the WebGL context is disposed on unmount.
 | Idle | 0 requested frames after the camera settles | same |
 | LCP element | the HTML name, never animated from opacity 0 | same |
 
+### V4.1 (11 Dec 2026, local production build, same machine and method)
+
+Scroll test as below, frames binned by display frame (rAF timestamps), production `11138de` vs V4.1:
+
+| | Production | V4.1 |
+|---|---|---|
+| Down-scroll: median / p95 / p99 frame | 16.7 / 33.1 / 49.8 ms | 16.7 / 17.0 / 33.3 ms |
+| Down-scroll frames over 33 ms | 45 (33 in dronecore) | 12 (8 in dronecore) |
+| Up-scroll frames over 33 ms | 29 | 1 |
+| Adaptive DPR at the end | 1.25 | 1.0 (so the comparison is not like for like) |
+| Idle renders, before and after scrolling | 0 | 0 |
+| JS heap after scroll | ≈ 20 MB | ≈ 21 MB |
+| Lazy 3D JS (gzip) | 287 kB | ≈ 293 kB |
+| Lighthouse desktop (a11y / best practices / SEO) | — | 100 / 100 / 100 |
+| CLS on load | 0.132 | 0 (layout-shift observer: no entries) |
+
+What changed for performance: per-fragment value noise replaced by a baked grain texture; grid and map shader code
+behind uniform branches; label widths cached (no forced layout per frame); stage programs precompiled before their
+chapter; shadow map redrawn every 2.5 % of the intro build rather than every frame. CLS: an inline script sets the
+3D flag before first paint, the header toggle reserves its size, the hero index is a fixed two-column grid.
+
+The bundle cannot shrink by configuration: three is split into two chunks with no duplication, and R3F's
+`import * as THREE` blocks tree-shaking. A real cut means driving three directly without R3F.
+
+Reduced motion (V4.1): the scene stays, but scroll no longer scrubs it. Each chapter shows one settled view and the
+camera moves only between chapters, without tweening; pointer parallax is off. Measured: 0 renders while scrolling
+inside a chapter.
+
 ### Measured on the prototype (production build, `next start`, 10 Dec 2026)
 
 Chrome on a Windows laptop with Intel UHD integrated graphics, viewport 1283 × 587 CSS px at device pixel ratio 1.5.
@@ -129,10 +162,10 @@ progress now follows a passive scroll listener through a damped GSAP tween); the
 tween runs (it had been rendering every other frame); the shadow map is drawn only while the terraces build.
 Not measured yet: a phone, a discrete GPU, a 4K screen, or a performance trace of GPU time.
 
-3D runs wherever WebGL 2 exists (Manan's call, 11 Dec 2026), also with `prefers-reduced-motion`, which only skips the
-intro build. The header toggle turns it off and the choice is kept in localStorage `v4-3d`. Fallback (no WebGL, or
+3D runs wherever WebGL 2 exists (Manan's call, 11 Dec 2026), also with `prefers-reduced-motion`. Until V4.1 that
+only skipped the intro build; V4.1 makes it stationary per chapter (see above). This needs Manan's confirmation. The header toggle turns it off and the choice is kept in localStorage `v4-3d`. Fallback (no WebGL, or
 turned off): the same HTML with still renders of the scene (`public/v4/site-model.webp`, `recorded-route.webp`,
-captured from this scene) and each project's own images, with no scroll-linked motion.
+`gnss-map.webp`, captured from this scene) and each project's own images, with no scroll-linked motion.
 
 Testing note: a browser window that is hidden or covered throttles requestAnimationFrame to 1–3 Hz, and GSAP's lag
 smoothing then stretches each scroll tween to about 15 s. Check frames in a visible window.

@@ -2,7 +2,7 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { BASE, CENTER, SIZE, STEP, buildSite } from './terrain';
+import { BASE, CENTER, PLINTH, SIZE, STEP, buildSite } from './terrain';
 import { STATE } from './state';
 
 /**
@@ -18,6 +18,65 @@ const LEVEL_VERTEX = /* glsl */ `
   varying vec3 vWPos;
   varying vec3 vWNormal;
 `;
+
+/**
+ * Stone grain from one pre-baked tileable noise texture: a single lookup per fragment instead of evaluating value
+ * noise in the shader (that cost an integrated GPU a pixel-ratio step). R: three octaves of grain, 32 units per tile;
+ * G: one smooth octave, 16 units per tile.
+ */
+const NOISE_GLSL = /* glsl */ `
+  uniform sampler2D tGrain;
+  float vn(vec2 p) { return texture2D(tGrain, p / 16.0).g; }
+  float grain(vec2 p) { return texture2D(tGrain, p / 32.0).r; }
+`;
+
+function makeGrain() {
+  const N = 256;
+  let seed = 7289;
+  const rnd = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  // periodic value noise with `cells` lattice cells across the tile
+  const octave = (cells: number) => {
+    const lat = Float32Array.from({ length: cells * cells }, rnd);
+    const out = new Float32Array(N * N);
+    const f = (t: number) => t * t * (3 - 2 * t);
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        const gx = (x / N) * cells;
+        const gy = (y / N) * cells;
+        const ix = Math.floor(gx);
+        const iy = Math.floor(gy);
+        const fx = f(gx - ix);
+        const fy = f(gy - iy);
+        const at = (i: number, j: number) => lat[((j + cells) % cells) * cells + ((i + cells) % cells)];
+        const a = at(ix, iy);
+        const b = at(ix + 1, iy);
+        const c = at(ix, iy + 1);
+        const d = at(ix + 1, iy + 1);
+        out[y * N + x] = a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+      }
+    return out;
+  };
+  const o1 = octave(32);
+  const o2 = octave(64);
+  const o3 = octave(256);
+  const o4 = octave(16);
+  const data = new Uint8Array(N * N * 4);
+  for (let i = 0; i < N * N; i++) {
+    data[i * 4] = Math.round((o1[i] * 0.55 + o2[i] * 0.3 + o3[i] * 0.15) * 255);
+    data[i * 4 + 1] = Math.round(o4[i] * 255);
+    data[i * 4 + 3] = 255;
+  }
+  const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
 
 function patchVertex(shader: THREE.WebGLProgramParametersWithUniforms, withNormal: boolean) {
   shader.vertexShader = LEVEL_VERTEX + shader.vertexShader;
@@ -36,13 +95,14 @@ function patchVertex(shader: THREE.WebGLProgramParametersWithUniforms, withNorma
   );
 }
 
-type Uniforms = { uLevel: { value: number }; uGrid: { value: number } };
+type Uniforms = { uLevel: { value: number }; uGrid: { value: number }; uMap: { value: number } };
 
 /** Per frame: the intro level and the plateau grid, from the shared state. */
 function applyState(u: Uniforms, maxH: number) {
   const b = STATE.build;
   u.uLevel.value = b >= 1 ? 1e4 : -0.001 + b * maxH;
   u.uGrid.value = STATE.grid;
+  u.uMap.value = STATE.map;
 }
 
 export default function SiteModel({ grid }: { grid: number }) {
@@ -51,69 +111,112 @@ export default function SiteModel({ grid }: { grid: number }) {
 
   const { top, skirt, topDepth, skirtDepth, uniforms } = useMemo(() => {
     const uniforms = {
+      tGrain: { value: makeGrain() },
       uLevel: { value: 0 },
       uGrid: { value: 0 },
-      uStone: { value: new THREE.Color('#cfc9bd') },
+      uMap: { value: 0 },
+      uPaper: { value: new THREE.Color('#f3f1ea') },
+      uStone: { value: new THREE.Color('#c4bdae') },
       uInk: { value: new THREE.Color('#1c2220') },
-      uS1: { value: new THREE.Color('#d5d1c7') },
-      uS2: { value: new THREE.Color('#c3beb2') },
-      uS3: { value: new THREE.Color('#a39e92') },
+      uS1: { value: new THREE.Color('#d8d3c7') },
+      uS2: { value: new THREE.Color('#beb7a8') },
+      uS3: { value: new THREE.Color('#968f80') },
     };
 
-    const top = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
+    const top = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
     top.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       patchVertex(shader, true);
+      shader.vertexShader = shader.vertexShader
+        .replace('void main() {', 'attribute float aOcc;\nvarying float vOcc;\nvoid main() {\n  vOcc = aOcc;');
       shader.fragmentShader =
-        `uniform float uGrid; uniform vec3 uStone; uniform vec3 uInk;
-         varying vec3 vWPos; varying vec3 vWNormal;\n` +
-        shader.fragmentShader.replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>
-           // risers read as cut stone, treads as ivory
+        `uniform float uGrid; uniform float uMap; uniform vec3 uStone; uniform vec3 uInk; uniform vec3 uPaper;
+         varying vec3 vWPos; varying vec3 vWNormal; varying float vOcc;
+         ${NOISE_GLSL}\n` +
+        shader.fragmentShader
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+           // stone grain: a few percent of value, coarser on the treads than the cut faces
+           float gr = grain(vWPos.xz * 0.42);
            float riser = 1.0 - smoothstep(0.6, 0.92, vWNormal.y);
-           diffuseColor.rgb = mix(diffuseColor.rgb, uStone, riser * 0.85);
+           diffuseColor.rgb *= 0.95 + 0.08 * gr;
+           // risers read as cut stone: horizontal tool marks and a darker body
+           float chisel = 0.5 + 0.5 * sin(vWPos.y * 11.0 + vn(vWPos.xz * 0.8) * 3.0);
+           vec3 stone = uStone * (0.95 + 0.05 * chisel) * (0.94 + 0.1 * gr);
+           diffuseColor.rgb = mix(diffuseColor.rgb, stone, riser * 0.88);
            // a graphite hairline where each riser meets the tread above it
            float lip = smoothstep(0.86, 0.93, vWNormal.y) * (1.0 - smoothstep(0.93, 0.985, vWNormal.y));
-           diffuseColor.rgb = mix(diffuseColor.rgb, uInk, lip * 0.35 * step(0.5, vWPos.y));
+           diffuseColor.rgb = mix(diffuseColor.rgb, uInk, lip * 0.4 * step(0.5, vWPos.y));
            // survey grid on the plateau, aligned to the record's origin (the take-off point): 10 m and 50 m
-           float plate = 1.0 - smoothstep(0.05, 0.6, vWPos.y);
-           vec2 g = vWPos.xz / 10.0;
-           vec2 fw = max(fwidth(g), vec2(1e-4));
-           vec2 a = abs(fract(g - 0.5) - 0.5) / fw;
-           float minor = (1.0 - min(min(a.x, a.y), 1.0)) * (1.0 - smoothstep(0.12, 0.45, max(fw.x, fw.y)));
-           vec2 G = vWPos.xz / 50.0;
-           vec2 FW = max(fwidth(G), vec2(1e-4));
-           vec2 b = abs(fract(G - 0.5) - 0.5) / (FW * 1.6);
-           float major = (1.0 - min(min(b.x, b.y), 1.0)) * (1.0 - smoothstep(0.1, 0.4, max(FW.x, FW.y)));
-           diffuseColor.rgb = mix(diffuseColor.rgb, uInk, max(minor * 0.1, major * 0.2) * plate * uGrid);`,
-        );
+           // uniform branches: the grid and the map cost nothing while they are off
+           if (uGrid > 0.001) {
+             float plate = 1.0 - smoothstep(0.05, 0.6, vWPos.y);
+             vec2 g = vWPos.xz / 10.0;
+             vec2 fw = max(fwidth(g), vec2(1e-4));
+             vec2 a = abs(fract(g - 0.5) - 0.5) / fw;
+             float minor = (1.0 - min(min(a.x, a.y), 1.0)) * (1.0 - smoothstep(0.12, 0.45, max(fw.x, fw.y)));
+             vec2 G = vWPos.xz / 50.0;
+             vec2 FW = max(fwidth(G), vec2(1e-4));
+             vec2 b = abs(fract(G - 0.5) - 0.5) / (FW * 1.6);
+             float major = (1.0 - min(min(b.x, b.y), 1.0)) * (1.0 - smoothstep(0.1, 0.4, max(FW.x, FW.y)));
+             diffuseColor.rgb = mix(diffuseColor.rgb, uInk, max(minor * 0.1, major * 0.2) * plate * uGrid);
+           }
+           // map mode: the model becomes its own contour map. Paper on the treads, ink on the risers (each riser is
+           // one contour), every fifth contour heavier, a little hill-shade kept from the baked occlusion.
+           if (uMap > 0.001) {
+             float idx = 1.0 - smoothstep(0.03, 0.09, abs(fract(vWPos.y / ${(STEP * 5).toFixed(2)} + 0.5) - 0.5));
+             float contour = riser * (0.45 + 0.4 * idx);
+             vec3 paper = uPaper * mix(0.97, 1.0, vOcc);
+             vec3 mapped = mix(paper, uInk, contour);
+             diffuseColor.rgb = mix(diffuseColor.rgb, mapped, uMap);
+           }`,
+          )
+          .replace(
+            '#include <roughnessmap_fragment>',
+            `#include <roughnessmap_fragment>
+           roughnessFactor = clamp(roughnessFactor - 0.12 * riser + 0.06 * (gr - 0.5), 0.5, 1.0);`,
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+           // the map flattens the light: paper reads as paper from any side
+           totalEmissiveRadiance += diffuseColor.rgb * 0.38 * uMap;`,
+          );
     };
 
-    const skirt = new THREE.MeshStandardMaterial({ color: '#c9c5b9', roughness: 1, metalness: 0, side: THREE.DoubleSide });
+    const skirt = new THREE.MeshStandardMaterial({ color: '#c9c5b9', roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
     skirt.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
       patchVertex(shader, false);
       shader.fragmentShader =
-        `uniform vec3 uS1; uniform vec3 uS2; uniform vec3 uS3; uniform vec3 uStone;
+        `uniform vec3 uS1; uniform vec3 uS2; uniform vec3 uS3; uniform vec3 uStone; uniform float uMap; uniform vec3 uPaper;
          varying vec3 vWPos; varying vec3 vWNormal;
-         float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }\n` +
+         float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+         ${NOISE_GLSL}\n` +
         shader.fragmentShader.replace(
           '#include <color_fragment>',
           `#include <color_fragment>
            float yy = vWPos.y + ${BASE.toFixed(1)};
-           // strata: uneven bands with a slight wave, so they read as sediment rather than stripes
-           float wave = 0.9 * sin(vWPos.x * 0.045 + vWPos.z * 0.031) + 0.5 * sin(vWPos.x * 0.13 - vWPos.z * 0.11);
-           float q = (yy + wave) / 2.6;
-           float band = floor(q);
-           float r = h1(band);
-           vec3 c = mix(uS1, uS2, step(0.45, r));
-           c = mix(c, uS3, step(0.86, r));
-           float seam = 1.0 - smoothstep(0.0, 0.06, abs(fract(q) - 0.5) - 0.44);
-           c *= 1.0 - 0.06 * seam;
-           c *= mix(0.9, 1.0, smoothstep(0.0, ${BASE.toFixed(1)}, yy));
+           float along = vWPos.x + vWPos.z;
+           // strata: a few broad sediment beds of uneven thickness that dip gently, with fine laminae inside each
+           float wave = 1.6 * sin(along * 0.018) + 0.6 * sin(along * 0.061 + 1.3);
+           float q = (yy + wave) / 5.2;
+           float bed = floor(q);
+           float r = h1(bed + 3.0);
+           vec3 c = mix(uS1, uS2, smoothstep(0.35, 0.65, r));
+           c = mix(c, uS3, step(0.84, r) * 0.85);
+           float lam = 0.5 + 0.5 * sin((yy + wave * 0.6) * 9.0 + vn(vec2(along * 0.05, yy)) * 2.0);
+           c *= 0.985 + 0.02 * lam;
+           // the seam between beds is a slightly recessed dark line
+           float seam = 1.0 - smoothstep(0.0, 0.05, min(fract(q), 1.0 - fract(q)));
+           c *= 1.0 - 0.1 * seam;
+           c *= 0.95 + 0.08 * grain(vec2(along * 0.35, yy * 0.9));
+           // darker toward the foot, where it meets the base
+           c *= mix(0.84, 1.0, smoothstep(0.0, ${(BASE * 0.6).toFixed(1)}, yy));
            // above the plateau the wall carries the riser colour of the terraces it cuts through
-           c = mix(c, uStone, step(${BASE.toFixed(1)} + 0.02, yy) * 0.7);
+           c = mix(c, uStone, step(${BASE.toFixed(1)} + 0.02, yy) * 0.75);
+           c = mix(c, uPaper * 0.93, uMap * 0.6);
            diffuseColor.rgb = c;`,
         );
     };
@@ -156,8 +259,9 @@ export default function SiteModel({ grid }: { grid: number }) {
       topDepth.dispose();
       skirtDepth.dispose();
       contact.dispose();
+      uniforms.tGrain.value.dispose();
     },
-    [geo, top, skirt, topDepth, skirtDepth, contact],
+    [geo, top, skirt, topDepth, skirtDepth, contact, uniforms],
   );
 
   useFrame(() => applyState(uniforms, maxH));
@@ -166,11 +270,16 @@ export default function SiteModel({ grid }: { grid: number }) {
     <group>
       <mesh geometry={geo.top} material={top} customDepthMaterial={topDepth} castShadow receiveShadow />
       <mesh geometry={geo.skirt} material={skirt} customDepthMaterial={skirtDepth} castShadow receiveShadow />
-      <mesh position={[CENTER.x, -BASE + 0.05, CENTER.z]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
-        <planeGeometry args={[SIZE * 1.5, SIZE * 1.5]} />
-        <meshBasicMaterial map={contact} transparent opacity={0.2} depthWrite={false} />
+      {/* a graphite base, slightly larger than the block, as an architectural model is mounted */}
+      <mesh position={[CENTER.x, -BASE - PLINTH / 2, CENTER.z]} castShadow receiveShadow>
+        <boxGeometry args={[SIZE + 14, PLINTH, SIZE + 14]} />
+        <meshStandardMaterial color="#2c302e" roughness={0.62} metalness={0} />
       </mesh>
-      <mesh position={[CENTER.x, -BASE, CENTER.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh position={[CENTER.x, -BASE - PLINTH + 0.05, CENTER.z]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
+        <planeGeometry args={[SIZE * 1.6, SIZE * 1.6]} />
+        <meshBasicMaterial map={contact} transparent opacity={0.34} depthWrite={false} />
+      </mesh>
+      <mesh position={[CENTER.x, -BASE - PLINTH, CENTER.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[6000, 6000]} />
         <shadowMaterial opacity={0.11} />
       </mesh>

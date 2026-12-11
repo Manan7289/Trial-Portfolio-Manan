@@ -58,7 +58,7 @@ function make() {
     // flown so far: solid, drawn up to the aircraft
     const flownGeo = new LineGeometry();
     flownGeo.setPositions(PATH);
-    const flownMat = new LineMaterial({ color: COPPER, linewidth: 2.6, worldUnits: false });
+    const flownMat = new LineMaterial({ color: COPPER, linewidth: 2.6, worldUnits: false, transparent: true });
     const flown = new Line2(flownGeo, flownMat);
     flown.frustumCulled = false;
     const seg = flownGeo.attributes.instanceStart as THREE.InterleavedBufferAttribute;
@@ -109,8 +109,13 @@ type Built = ReturnType<typeof make>;
 
 function step(b: Built, quad: THREE.Group | null, shadow: THREE.Mesh | null, blocked: THREE.Group | null) {
     const t = STATE.missionT;
-    b.ghostMat.opacity = 0.32 * STATE.ghost;
-    b.ghost.visible = STATE.ghost > 0.01;
+    // the route clears off the plateau when the next chapter takes it over
+    const r = STATE.route;
+    b.ghostMat.opacity = 0.32 * STATE.ghost * r;
+    b.ghost.visible = STATE.ghost * r > 0.01;
+    b.flownMat.opacity = r;
+    b.padMat.opacity = 0.75 * r;
+    b.xMat.opacity = 0.9 * r;
 
     // draw the flown path up to the aircraft: full segments, then one partial segment ending at the aircraft
     const p = b.p;
@@ -131,11 +136,11 @@ function step(b: Built, quad: THREE.Group | null, shadow: THREE.Mesh | null, blo
     b.last.seg = n;
     b.buf.needsUpdate = true;
     b.flownGeo.instanceCount = f <= 0 ? 0 : n + 1;
-    b.flown.visible = f > 0;
+    b.flown.visible = f > 0 && r > 0.01;
 
     const stakesShown = Math.max(0, Math.floor(f / b.every) + 1);
     b.stakes.geometry.setDrawRange(0, f <= 0 ? 0 : stakesShown * 2);
-    b.stakeMat.opacity = 0.28 * Math.min(1, STATE.ghost);
+    b.stakeMat.opacity = 0.28 * Math.min(1, STATE.ghost) * r;
 
     if (blocked) blocked.visible = t >= T_RECOVERY;
 
@@ -145,14 +150,14 @@ function step(b: Built, quad: THREE.Group | null, shadow: THREE.Mesh | null, blo
       const i = Math.max(0, Math.min(PATH_COUNT - 1, Math.round(f)));
       q.position.set(p[0], p[1] + 0.09, p[2]);
       q.rotation.set(-b.pose.tilt[i], b.pose.yaw[i], 0, 'YXZ');
-      q.visible = STATE.follow > 0.02 || STATE.camU > 0.3;
+      q.visible = (STATE.follow > 0.02 || STATE.camU > 0.3) && r > 0.02;
     }
     const s = shadow;
     if (s) {
       s.position.set(p[0], 0.03, p[2]);
       const k = 1 + p[1] * 0.06;
       s.scale.set(k, k, k);
-      (s.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 - p[1] * 0.03) * Math.min(1, STATE.follow * 2);
+      (s.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 - p[1] * 0.03) * Math.min(1, STATE.follow * 2) * r;
     }
 }
 

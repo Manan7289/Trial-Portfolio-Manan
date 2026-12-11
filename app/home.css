@@ -4,7 +4,7 @@
   --v4-bg: #ecebe6;
   --v4-ink: #1c2220;
   --v4-ink-2: #48514c;
-  --v4-ink-3: #6b736e;
+  --v4-ink-3: #5b635e; /* 5.2:1 on the page colour: AA for the 12 px captions */
   --v4-copper: #a4552f;
   --v4-rule: rgba(28, 34, 32, 0.16);
   --v4-pad: clamp(1.25rem, 4vw, 3.5rem);
@@ -54,7 +54,9 @@ html[data-v4] {
   color: var(--v4-copper);
 }
 .v4-toggle {
+  display: inline-block;
   font: inherit;
+  line-height: 1.4;
   font-size: 0.8125rem;
   color: var(--v4-ink-2);
   border: 1px solid var(--v4-rule);
@@ -63,6 +65,9 @@ html[data-v4] {
   background: transparent;
   cursor: pointer;
   min-width: 6.5rem;
+}
+.v4-toggle-ph {
+  visibility: hidden;
 }
 .v4-toggle:hover {
   border-color: var(--v4-ink);
@@ -337,6 +342,13 @@ html[data-v4='3d'] .v4-close {
 html[data-v4='3d'] .v4-close-inner {
   margin-left: auto;
 }
+@media (min-width: 1100px) {
+  /* keep the closing panel clear of the chapter rail */
+  html[data-v4='3d'] .v4-close-inner {
+    margin-right: 10.5rem;
+    background: transparent;
+  }
+}
 /* the scroll cue and the right-hand closing panel only make sense beside the 3D model */
 html:not([data-v4='3d']) .v4-cue {
   display: none;
@@ -380,7 +392,9 @@ html:not([data-v4='3d']) .v4-cue {
   font-weight: 500;
 }
 .v4-contact {
-  margin-top: 2.5rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--v4-rule);
 }
 .v4-contact > p:first-of-type {
   margin-top: 0.6rem;
@@ -455,4 +469,150 @@ html:not([data-v4='3d']) .v4-cue {
   .v4-canvas {
     animation: none;
   }
+}
+
+/* project index under the hero: every case study one click away */
+.v4-index {
+  margin-top: 2.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--v4-rule);
+  max-width: 33rem;
+}
+.v4-index ol {
+  /* a fixed two-column grid: the line count cannot change when the web font replaces its fallback */
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 0.5rem 1.6rem;
+}
+@media (max-width: 379px) {
+  .v4-index ol {
+    grid-template-columns: max-content;
+  }
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.v4-index li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.v4-index li > span {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--v4-ink-3);
+}
+.v4-index a {
+  text-decoration: underline;
+  text-decoration-color: var(--v4-rule);
+  text-underline-offset: 0.3em;
+}
+.v4-index a:hover {
+  color: var(--v4-copper);
+}
+@media (max-height: 640px) and (min-width: 768px) {
+  .v4-hero {
+    padding-top: 4.5rem;
+    padding-bottom: 3rem;
+  }
+  .v4-index {
+    margin-top: 1.5rem;
+  }
+}
+
+/* chapter rail: fixed, right edge, wide screens only */
+.v4-rail {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .v4-rail {
+    display: block;
+    position: fixed;
+    right: var(--v4-pad);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 15;
+    opacity: 0;
+    transition: opacity 240ms ease;
+  }
+  /* the hero has its own project index; the rail appears once the chapters begin, or on keyboard focus */
+  .v4-rail[data-shown],
+  .v4-rail:focus-within {
+    opacity: 1;
+  }
+  .v4-rail ol {
+    display: grid;
+    gap: 0.15rem;
+    justify-items: end;
+  }
+  .v4-rail a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.3rem 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--v4-ink-3);
+  }
+  .v4-rail-n {
+    font-family: var(--font-plex-mono), ui-monospace, monospace;
+    font-weight: 500;
+    font-size: 0.6875rem;
+    order: 2;
+    width: 1.4rem;
+    text-align: right;
+  }
+  /* names stay hidden until the rail is hovered or focused, so the scene stays clear */
+  .v4-rail-t {
+    opacity: 0;
+    transform: translateX(4px);
+    transition: opacity 160ms ease, transform 160ms ease;
+    background: rgba(236, 235, 230, 0.85);
+    padding: 0.1rem 0.35rem;
+    border-radius: 2px;
+  }
+  .v4-rail:hover .v4-rail-t,
+  .v4-rail:focus-within .v4-rail-t,
+  .v4-rail a[aria-current] .v4-rail-t {
+    opacity: 1;
+    transform: none;
+  }
+  .v4-rail a[aria-current] {
+    color: var(--v4-ink);
+  }
+  .v4-rail a[aria-current] .v4-rail-n::before {
+    content: '';
+    display: inline-block;
+    width: 0.9rem;
+    height: 1px;
+    margin-right: 0.35rem;
+    vertical-align: middle;
+    background: var(--v4-copper);
+  }
+  .v4-rail a:hover {
+    color: var(--v4-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v4-rail,
+  .v4-rail-t {
+    transition: none;
+  }
+}
+@media (max-width: 680px) {
+  .v4-nav-about {
+    display: none;
+  }
+}
+
+/* about, above contact in the closing panel */
+.v4-about > p {
+  margin-top: 0.6rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--v4-ink-2);
+}
+.v4-label .v4-em-on {
+  display: inline;
+  color: var(--v4-ink-3);
 }

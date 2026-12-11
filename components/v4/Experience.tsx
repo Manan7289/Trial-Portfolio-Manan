@@ -12,10 +12,12 @@ let fragmentRestored = false;
 export default function Experience() {
   const mode = useSyncExternalStore(subscribe, getMode, getServerMode);
   useEffect(() => {
+    // an inline script in the page set the flag before first paint; leave it until the mode is known
+    if (mode === 'pending') return;
     document.documentElement.dataset.v4 = mode;
     // The 3D layout is taller than the still one. If the page opened at a #fragment, keep the visitor there.
     const id = decodeURIComponent(location.hash.slice(1));
-    if (mode !== 'pending' && id && !fragmentRestored) {
+    if (id && !fragmentRestored) {
       fragmentRestored = true;
       document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
     }
@@ -29,13 +31,24 @@ export default function Experience() {
 /** Header control: turn the 3D off (remembered) or back on. */
 export function ThreeToggle() {
   const mode = useSyncExternalStore(subscribe, getMode, getServerMode);
-  if (mode === 'pending') return <span className="v4-toggle" aria-hidden />;
+  // the placeholder holds the button's size so the header does not shift when it appears
+  const ph = (
+    <span className="v4-toggle v4-toggle-ph" aria-hidden>
+      Light version
+    </span>
+  );
+  if (mode === 'pending') return ph;
   const on = mode === '3d';
   // nothing to turn on without WebGL 2
-  if (!on && !hasWebGL2()) return <span className="v4-toggle" aria-hidden />;
+  if (!on && !hasWebGL2()) return ph;
   return (
-    <button type="button" className="v4-toggle" aria-pressed={!on} onClick={() => setPreference(!on)}>
-      {on ? 'Turn off 3D' : 'Turn on 3D'}
+    <button
+      type="button"
+      className="v4-toggle"
+      onClick={() => setPreference(!on)}
+      title={on ? 'The same page without the 3D scene: lighter and still' : 'Show the 3D scene again'}
+    >
+      {on ? 'Light version' : '3D version'}
     </button>
   );
 }

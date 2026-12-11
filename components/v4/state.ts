@@ -2,11 +2,16 @@
  * The single authoritative animation state for the immersive homepage.
  *
  * Plain numbers, mutated only by GSAP: one paused timeline whose progress follows native scroll through a damped
- * tween (0.9 s), plus a separate time-based intro tween on `build`. The 3D scene reads these values inside
- * useFrame and never writes them; React state is not involved per frame.
+ * tween, plus a separate time-based intro tween on `build`. The 3D scene reads these values inside useFrame and
+ * never writes them; React state is not involved per frame.
  *
  * Timeline positions are fractions of the page's scroll range, measured from the DOM sections at build time, so the
  * 3D stays aligned with the HTML at any viewport size. The timeline is rebuilt when the page resizes.
+ *
+ * Every chapter happens on the one site model. After the flight, its plateau becomes the stage: the terrain turns
+ * into a contour map for the GNSS-denied leg, the camera rises to look straight down while the team's orthoimage
+ * scans in over the plateau, the Depth Wizard tile scans in over that and rises into its height surface, and the
+ * camera pulls back to the whole model.
  */
 import { T_START, T_END_REC } from './mission';
 
@@ -19,16 +24,21 @@ export const STATE = {
   lift: 3, // m, follow height above the aircraft
   missionT: T_START, // s, recorded mission time shown
   ghost: 0, // 0..1 opacity of the whole recorded route as a faint line
+  route: 1, // 0..1 the dronecore route, pads and aircraft (they clear the plateau for the next chapters)
   grid: 0, // 0..1 survey grid on the plateau
+  map: 0, // 0..1 the terrain's material turns into a contour map
   fogNear: 900,
   fogFar: 2600,
   film: 1, // lens shift: 1 puts the subject right of the text, -1 left of it, 0 centred
   gnssT: 0, // 0..1 how much of the recorded GNSS-denied leg is drawn
-  cadLift: 0, // 0..1 the CadastraAI error sheets lift off the photo
-  cadSwap: 0, // 0..1 emphasis moves from the hackathon model's errors to the study model's
+  gnssOn: 0, // 0..1 the GNSS leg's visibility
+  cadReveal: 0, // 0..1 the orthoimage scans in over the plateau
+  cadStep: 0, // 0..2 roofs → land cover → parcels, each scanning over the last
+  depthReveal: 0, // 0..1 the Depth Wizard tile scans in over the orthoimage
   depthRise: 0, // 0..1 the Depth Wizard relief rises from flat
   depthMix: 0, // 0..1 LiDAR truth → model prediction
-  focus: 0, // which exhibit's labels show: 0 none, 1 GNSS, 2 CadastraAI, 3 Depth Wizard (fractional between)
+  warm: 0, // 0..1 the key light lowers its colour temperature for the close
+  focus: 0, // which chapter's labels show: 0 none, 1 GNSS, 2 CadastraAI, 3 Depth Wizard (fractional between)
 };
 
 export type State = typeof STATE;
@@ -66,8 +76,14 @@ type TL = {
   set: (t: object, v: object, pos: number) => TL;
 };
 
-/** Fills a paused GSAP timeline of total duration 1 with every scroll-driven change. */
-export function fill(tl: TL, m: Marks) {
+/**
+ * Reduced motion: scroll does not move the camera continuously. Each chapter shows one settled view, and the scene
+ * changes in a single step when the next chapter's section arrives. `stops` lists [section start, settled progress].
+ */
+export type Stops = [number, number][];
+
+/** Fills a paused GSAP timeline of total duration 1 with every scroll-driven change; returns the settled views. */
+export function fill(tl: TL, m: Marks): Stops {
   const A = m.flight; // dronecore section reaches the top of the viewport
   const B = m.flightEnd; // aircraft has landed
   const G = m.gnss;
@@ -85,7 +101,7 @@ export function fill(tl: TL, m: Marks) {
   tl.fromTo(
     S,
     { fogNear: 900, fogFar: 2600 },
-    { fogNear: 35, fogFar: 340, duration: A * 0.8, ease: 'sine.in' },
+    { fogNear: 140, fogFar: 1100, duration: A * 0.8, ease: 'sine.in' },
     A * 0.2,
   );
   tl.fromTo(S, { grid: 0 }, { grid: 1, duration: A * 0.5, ease: 'none' }, A * 0.5);
@@ -96,24 +112,24 @@ export function fill(tl: TL, m: Marks) {
   // the last tenth of the section holds on the landed aircraft before the camera rises
   tl.fromTo(S, { missionT: T_START }, { missionT: T_END_REC, duration: flightLen * 0.88, ease: 'none' }, A);
 
-  // Follow camera choreography over the flight
+  // Follow camera choreography over the flight: wide enough that the terraces frame the aircraft
   tl.fromTo(
     S,
-    { orbit: 0.35, dist: 12, lift: 3.5 },
-    { orbit: 0.75, dist: 16, lift: 4.5, duration: flightLen * 0.28, ease: io },
+    { orbit: 0.35, dist: 16, lift: 4.5 },
+    { orbit: 0.75, dist: 22, lift: 7, duration: flightLen * 0.28, ease: io },
     A,
   );
-  tl.to(S, { orbit: 1.55, dist: 22, lift: 3.5, duration: flightLen * 0.2, ease: io }, at(0.28)); // side-on for the descent to the pad
-  tl.to(S, { orbit: 2.35, dist: 30, lift: 12, duration: flightLen * 0.18, ease: io }, at(0.48)); // the decision
-  tl.to(S, { orbit: 3.4, dist: 15, lift: 5, duration: flightLen * 0.26, ease: io }, at(0.66)); // transit and landing
+  tl.to(S, { orbit: 1.55, dist: 28, lift: 6, duration: flightLen * 0.2, ease: io }, at(0.28)); // side-on for the descent to the pad
+  tl.to(S, { orbit: 2.35, dist: 40, lift: 18, duration: flightLen * 0.18, ease: io }, at(0.48)); // the decision
+  tl.to(S, { orbit: 3.4, dist: 22, lift: 8, duration: flightLen * 0.26, ease: io }, at(0.66)); // transit and landing
 
   // Rise to an overview of the whole recorded route
   const ov = B + (G - B) * 0.7;
   tl.to(S, { follow: 0, duration: ov - B, ease: io }, B);
   tl.to(S, { camU: key(3), duration: ov - B, ease: io }, B);
-  tl.to(S, { fogNear: 400, fogFar: 1900, duration: ov - B, ease: io }, B);
+  tl.to(S, { fogNear: 500, fogFar: 2200, duration: ov - B, ease: io }, B);
 
-  // The three exhibits: the camera arrives early in each section, holds while the exhibit plays, leaves late
+  // The three later chapters: the camera arrives early in each section, holds while it plays, leaves late
   const chapters = [
     { s: G, e: K, k: 4, focus: 1 },
     { s: K, e: D, k: 5, focus: 2 },
@@ -127,20 +143,48 @@ export function fill(tl: TL, m: Marks) {
     tl.to(S, { focus: ch.focus, duration: arrive - from, ease: io }, from);
     from = ch.e - len * 0.2;
   }
-  tl.to(S, { film: 0.8, fogNear: 650, fogFar: 3200, grid: 0.6, duration: G + (K - G) * 0.15 - ov, ease: io }, ov);
+  tl.to(S, { film: 0.8, fogNear: 700, fogFar: 3200, duration: G + (K - G) * 0.15 - ov, ease: io }, ov);
 
+  // GNSS-denied: the route clears, the terrain becomes a contour map, the recorded leg draws across the plateau
   const lenG = K - G;
-  tl.fromTo(S, { gnssT: 0 }, { gnssT: 1, duration: lenG * 0.6, ease: 'none' }, G + lenG * 0.12);
-  const lenK = D - K;
-  tl.fromTo(S, { cadLift: 0 }, { cadLift: 1, duration: lenK * 0.35, ease: io }, K + lenK * 0.1);
-  tl.fromTo(S, { cadSwap: 0 }, { cadSwap: 1, duration: lenK * 0.25, ease: io }, K + lenK * 0.5);
-  const lenD = C - D;
-  tl.fromTo(S, { depthRise: 0 }, { depthRise: 1, duration: lenD * 0.3, ease: io }, D - lenD * 0.05);
-  tl.fromTo(S, { depthMix: 0 }, { depthMix: 1, duration: lenD * 0.3, ease: io }, D + lenD * 0.4);
+  tl.to(S, { route: 0, grid: 0, duration: lenG * 0.12, ease: io }, G - lenG * 0.04);
+  tl.fromTo(S, { map: 0 }, { map: 1, duration: lenG * 0.18, ease: io }, G);
+  tl.fromTo(S, { gnssOn: 0 }, { gnssOn: 1, duration: lenG * 0.08, ease: 'none' }, G + lenG * 0.06);
+  tl.fromTo(S, { gnssT: 0 }, { gnssT: 1, duration: lenG * 0.55, ease: 'none' }, G + lenG * 0.12);
 
-  // Close: the whole studio from above, the model left of the closing panel
+  // CadastraAI: the camera turns to look straight down; the orthoimage scans in, then each result over the last
+  const lenK = D - K;
+  tl.to(S, { gnssOn: 0, duration: lenK * 0.1, ease: io }, K - lenG * 0.06);
+  tl.fromTo(S, { cadReveal: 0 }, { cadReveal: 1, duration: lenK * 0.2, ease: 'power1.inOut' }, K + lenK * 0.04);
+  tl.fromTo(S, { cadStep: 0 }, { cadStep: 1, duration: lenK * 0.16, ease: 'power1.inOut' }, K + lenK * 0.32);
+  tl.to(S, { cadStep: 2, duration: lenK * 0.16, ease: 'power1.inOut' }, K + lenK * 0.56);
+
+  // Depth Wizard: the satellite tile scans in over the orthoimage, the terrain returns to stone, the tile rises
+  const lenD = C - D;
+  tl.fromTo(S, { depthReveal: 0 }, { depthReveal: 1, duration: lenD * 0.2, ease: 'power1.inOut' }, D - lenK * 0.02);
+  tl.to(S, { map: 0, duration: lenD * 0.25, ease: io }, D);
+  tl.fromTo(S, { depthRise: 0 }, { depthRise: 1, duration: lenD * 0.25, ease: io }, D + lenD * 0.22);
+  tl.fromTo(S, { depthMix: 0 }, { depthMix: 1, duration: lenD * 0.25, ease: io }, D + lenD * 0.5);
+
+  // Close: the camera pulls back to the whole model, the relief left standing on its plateau; the light warms
   tl.to(S, { camU: key(7), duration: 1 - from, ease: io }, from);
   tl.to(S, { focus: 0, duration: (1 - from) * 0.4, ease: io }, from);
-  tl.to(S, { film: -1, fogNear: 900, fogFar: 3400, grid: 0.4, duration: 1 - from, ease: io }, from);
+  tl.to(S, { film: -0.88, fogNear: 1300, fogFar: 4400, warm: 1, duration: 1 - from, ease: io }, from);
   tl.set(S, {}, 1);
+
+  return [
+    [0, 0],
+    [A, ov], // the whole recorded route from above
+    [G, G + lenG * 0.75],
+    [K, K + lenK * 0.75],
+    [D, D + lenD * 0.8],
+    [C, 1],
+  ];
+}
+
+/** Reduced motion: the settled view for a scroll position. A section counts once its top is `lead` from arriving. */
+export function settled(stops: Stops, p: number, lead: number) {
+  let v = 0;
+  for (const [s, val] of stops) if (p + lead >= s) v = val;
+  return v;
 }
