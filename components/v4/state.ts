@@ -118,7 +118,7 @@ const LANDED: RigKey = (() => {
   return { t: [p[0], p[1] + 0.2, p[2]], az: 3.4, el: Math.atan2(8, 22), d: Math.hypot(22, 8) / lens };
 })();
 
-/** Fills a paused GSAP timeline of total duration 1 with every scroll-driven change; returns the settled views. */
+/** Uses fractions of the scroll range as timeline times, ending at the last camera key; returns the settled views. */
 export function fill(tl: TL, m: Marks): Stops {
   const A = m.flight; // dronecore section reaches the top of the viewport
   const B = m.flightEnd; // aircraft has landed
@@ -246,7 +246,7 @@ export function fill(tl: TL, m: Marks): Stops {
   rig(RIG.close, ['rel'], from + out * 0.1, out * 0.9);
   tl.to(S, { focus: 4, duration: out * 0.4, ease: io }, from);
   tl.to(S, { film: -0.88, fogNear: 1300, fogFar: 4400, warm: 1, duration: out, ease: io }, from);
-  tl.set(S, {}, 1);
+  // The closing text and helix scroll over a stationary model after the last camera key.
 
   return [
     [0, 0],

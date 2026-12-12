@@ -31,6 +31,8 @@ export const DRONECORE = {
   safetyCases: { value: '17/17', source: 'results/sitl_safety.md' },
   trackingRms: { value: '0.40 m RMS', detail: 'setpoint following at 3 m/s in SITL', source: 'dronecore README' },
   firmware: 'ArduCopter 4.7.2 SITL and PX4 1.16 SIH',
+  // dronecore/src/dronecore/scenario/demos/demo-5h-landing-blocked.yaml, world.pads.C
+  diversionPad: { eastM: 40, northM: 170 },
   flights: 0,
 };
 

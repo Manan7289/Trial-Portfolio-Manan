@@ -3,7 +3,7 @@
  * Chapters 02–04 happen on the site model's own plateau, each built from its project's own record or imagery.
  * Data loads after the scene is up (about 330 kB in all), so the first chapter never waits for it.
  *
- *  - GNSS-denied navigation: doc 45 trial 1 (gnss.json), laid out by gnss.ts. The true route as two lanes, the
+ *  - GNSS-denied navigation: doc 45 trial 1 (gnss.json), laid out by gnss.ts. Along-track position in two strips, the
  *    estimate's error as a copper band and a ring at the current sample, the filter's 3σ as a pale band with dashed
  *    edges, accepted map fixes as ticks, the guard's 20 m margin as a dotted ring at home. All widths at the route's
  *    scale. Told in steps: the route, the error played back in recorded time, then the 3σ, then the outcome.
@@ -21,8 +21,9 @@ import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { STATE } from './state';
+import { showStillAfterError } from './mode';
 import { CENTER } from './terrain';
-import { G_LANE, type GnssLayout, type Trial, indexAtFraction, layout } from './gnss';
+import { type GnssLayout, type Trial, indexAtFraction, layout } from './gnss';
 
 const COPPER = '#b0623a';
 const INK = '#1c2220';
@@ -120,34 +121,9 @@ function line(points: number[], mat: LineMaterial) {
   return l;
 }
 
-/** Length of the drawn route in metres: out, the half-circle turn, back. */
-const routeLength = (L: GnssLayout) => 2 * L.far + Math.PI * G_LANE;
-
-/** A point on the drawn route at distance s metres along it. */
-function routeAt(L: GnssLayout, s: number, out: THREE.Vector3) {
-  const lane = G_LANE * L.k;
-  if (s <= L.far) return out.set(L.xOut, L.y, L.Z(Math.max(0, s)));
-  const arc = Math.PI * G_LANE;
-  if (s <= L.far + arc) {
-    const th = (s - L.far) / G_LANE;
-    return out.set(CENTER.x - lane * Math.cos(th), L.y, L.Z(L.far) - lane * Math.sin(th));
-  }
-  return out.set(L.xBack, L.y, L.Z(Math.max(0, L.far - (s - L.far - arc))));
-}
-
-/** Route distance of the truth at fractional sample f. Samples sit on their lane; the turn crosses the arc. */
-function routeS(L: GnssLayout, f: number) {
-  const span = 0.25;
-  const along = (g: number) => {
-    const i = Math.max(0, Math.min(L.n - 1, Math.floor(g)));
-    const j = Math.min(L.n - 1, i + 1);
-    const a = L.rows[i].a + (L.rows[j].a - L.rows[i].a) * (g - i);
-    return g <= L.iTurn ? a : L.far + Math.PI * G_LANE + (L.far - a);
-  };
-  if (Math.abs(f - L.iTurn) >= span) return along(f);
-  const s0 = along(L.iTurn - span);
-  const s1 = along(L.iTurn + span);
-  return s0 + (s1 - s0) * ((f - (L.iTurn - span)) / (2 * span));
+/** The two strips share a west-position scale. Changing strip encodes the return pass. */
+function samplePosition(L: GnssLayout, f: number, out: THREE.Vector3) {
+  out.set(f <= L.iTurn ? L.xOut : L.xBack, L.y, L.Z(lerpRow(L, f, 'a')));
 }
 
 function buildGnss(L: GnssLayout) {
@@ -166,16 +142,18 @@ function buildGnss(L: GnssLayout) {
     fix: new THREE.LineBasicMaterial({ color: INK, transparent: true, depthWrite: false }),
   };
 
-  // the true route: out along the upper lane, the turn drawn as a half circle beyond 500 m, back along the lower
-  const total = routeLength(L);
-  const route: number[] = [];
-  const v = new THREE.Vector3();
-  const SEGS = 240;
-  for (let s = 0; s <= SEGS; s++) {
-    routeAt(L, (total * s) / SEGS, v);
-    route.push(v.x, y + 0.1, v.z);
-  }
-  const routeLine = line(route, mats.route);
+  // Draw along each strip separately. The record has no cross-track coordinate.
+  const segments = 100;
+  const strip = (x: number, returning: boolean) => {
+    const points: number[] = [];
+    for (let i = 0; i <= segments; i++) {
+      const fraction = i / segments;
+      points.push(x, y + 0.1, Z(far * (returning ? 1 - fraction : fraction)));
+    }
+    return line(points, mats.route);
+  };
+  const outbound = strip(xOut, false);
+  const inbound = strip(xBack, true);
 
   // travel direction: an arrowhead every 100 m on each lane, at the same distances out and back
   const chev: { f: number; tri: number[] }[] = [];
@@ -185,18 +163,17 @@ function buildGnss(L: GnssLayout) {
     return [x - w, y + 0.12, z + (dir * len) / 2, x + w, y + 0.12, z + (dir * len) / 2, x, y + 0.12, z - (dir * len) / 2];
   };
   for (let a = 50; a < far; a += 100) {
-    chev.push({ f: a / total, tri: tri(xOut, Z(a), 1) });
-    chev.push({ f: (far + Math.PI * G_LANE + (far - a)) / total, tri: tri(xBack, Z(a), -1) });
+    chev.push({ f: a / (2 * far), tri: tri(xOut, Z(a), 1) });
+    chev.push({ f: 1 - a / (2 * far), tri: tri(xBack, Z(a), -1) });
   }
   chev.sort((p, q) => p.f - q.f);
   const chevGeo = new THREE.BufferGeometry();
   chevGeo.setAttribute('position', new THREE.Float32BufferAttribute(chev.flatMap((c) => c.tri), 3));
   chevGeo.setDrawRange(0, 0);
 
-  // distance from home: a tick every 100 m above the outbound lane, and a bar joining the lanes at home
+  // West-position ticks above the outbound strip, every 100 m.
   const tk: THREE.Vector3[] = [];
   for (let m = 0; m < far; m += 100) tk.push(new THREE.Vector3(xOut - 17 * k, y, Z(m)), new THREE.Vector3(xOut - 22 * k, y, Z(m)));
-  tk.push(new THREE.Vector3(xOut - 4 * k, y, Z(0)), new THREE.Vector3(xBack + 4 * k, y, Z(0)));
   const tickGeo = new THREE.BufferGeometry().setFromPoints(tk);
 
   // accepted map fixes: a short stroke across the lane at each sample whose count went up
@@ -238,8 +215,9 @@ function buildGnss(L: GnssLayout) {
   return {
     L,
     mats,
-    routeLine,
-    routeSegs: SEGS,
+    outbound,
+    inbound,
+    segments,
     chev,
     chevGeo,
     tickGeo,
@@ -261,7 +239,7 @@ function buildGnss(L: GnssLayout) {
 
 type GnssBuilt = ReturnType<typeof buildGnss>;
 
-const lerpRow = (L: GnssLayout, f: number, key: 'err' | 's3') => {
+const lerpRow = (L: GnssLayout, f: number, key: 'a' | 'err' | 's3') => {
   const i = Math.max(0, Math.min(L.n - 1, Math.floor(f)));
   const j = Math.min(L.n - 1, i + 1);
   return L.rows[i][key] + (L.rows[j][key] - L.rows[i][key]) * (f - i);
@@ -299,8 +277,8 @@ function stepGnss(b: GnssBuilt, r: Refs) {
   // the route draws itself in the travel direction, arrowheads following
   const route = Math.min(1, S.gRoute);
   mats.route.opacity = on;
-  b.routeLine.geometry.instanceCount = Math.round(route * b.routeSegs);
-  b.routeLine.visible = route > 0.001;
+  b.outbound.geometry.instanceCount = Math.round(clamp01(2 * route) * b.segments);
+  b.inbound.geometry.instanceCount = Math.round(clamp01(2 * route - 1) * b.segments);
   let shown = 0;
   while (shown < b.chev.length && b.chev[shown].f <= route) shown++;
   b.chevGeo.setDrawRange(0, shown * 3);
@@ -310,6 +288,9 @@ function stepGnss(b: GnssBuilt, r: Refs) {
 
   // playback: the error band and ring, sample by sample in recorded time
   const f = indexAtFraction(L, S.gT);
+  const g = indexAtFraction(L, S.gS);
+  const sweeping = S.gS > 0.0005;
+  const current = sweeping ? g : f;
   const playing = S.gT > 0.0005;
   b.errOut.set(playing ? Math.min(f, L.iTurn) : 0);
   b.errBack.set(f > L.iTurn ? Math.min(f, L.iHome) - L.iTurn : 0);
@@ -320,16 +301,14 @@ function stepGnss(b: GnssBuilt, r: Refs) {
   mats.fix.opacity = 0.8 * on;
   if (r.dot) {
     r.dot.visible = playing;
-    routeAt(L, routeS(L, f), r.dot.position);
-    const er = lerpRow(L, f, 'err') * L.k;
+    samplePosition(L, current, r.dot.position);
+    const er = lerpRow(L, current, 'err') * L.k;
     b.ring.scale.setScalar(Math.max(0.001, er));
     b.ring.visible = er > 1.4; // a smaller ring would sit under the dot's halo
     mats.ring.opacity = on;
   }
 
   // the 3σ, swept over the same samples once the error has played
-  const g = indexAtFraction(L, S.gS);
-  const sweeping = S.gS > 0.0005;
   b.sigOut.set(sweeping ? Math.min(g, L.iTurn) : 0, false);
   b.sigBack.set(sweeping && g > L.iTurn ? Math.min(g, L.iHome) - L.iTurn : 0, false);
   const outSeg = sweeping ? Math.floor(Math.min(g, L.iTurn)) : 0;
@@ -340,7 +319,7 @@ function stepGnss(b: GnssBuilt, r: Refs) {
   mats.edge.opacity = 0.9 * on;
   if (r.sweep) {
     r.sweep.visible = sweeping;
-    routeAt(L, routeS(L, g), r.sweep.position);
+    samplePosition(L, g, r.sweep.position);
     const s3 = Math.max(0.001, lerpRow(L, g, 's3') * L.k);
     r.sweep.scale.setScalar(s3);
     mats.sweepEdge.dashScale = s3; // dashes stay the same length on the ground as the ring grows
@@ -352,9 +331,9 @@ function stepGnss(b: GnssBuilt, r: Refs) {
   mats.margin.opacity = on * near;
 
   // the readout: the sample at or before the playhead, as recorded (no interpolated values)
-  const row = L.rows[Math.max(0, Math.min(L.n - 1, Math.floor((S.gS > 0.0005 ? g : f) + 1e-6)))];
+  const row = L.rows[Math.max(0, Math.min(L.n - 1, Math.floor(current + 1e-6)))];
   writeText('v4-g-clock', 'clock', `T+${String(Math.max(0, Math.round(row.t - L.tOff))).padStart(3, '0')} s`);
-  writeText('v4-g-dist', 'dist', `${Math.max(0, Math.round(row.a))} m`);
+  writeText('v4-g-dist', 'dist', `${Math.abs(row.a).toFixed(1)} m ${row.a < 0 ? 'E' : 'W'}`);
   writeText('v4-g-err', 'err', `${row.err.toFixed(1)} m`);
   writeText('v4-g-sig', 'sig', `${row.s3.toFixed(1)} m`);
 }
@@ -369,20 +348,22 @@ export function gnssAnchors(): Record<string, Anchor> {
   if (!L) return {};
   const k = L.k;
   const f = indexAtFraction(L, S.gT);
-  const g = indexAtFraction(L, S.gS);
   const route = S.gRoute;
   const w = L.rows[L.iWorst];
   const res = L.rows[L.iResume];
-  const iReq = L.tRequest === null ? -1 : L.rows.findIndex((row) => row.t >= (L.tRequest as number));
+  const fixLabel = f >= L.iResume ? 1 - clamp01(S.gS * 8) : 0;
+  const requested = L.tRequest !== null && L.t0 + S.gS * (L.t1 - L.t0) >= L.tRequest;
   const out: Record<string, Anchor> = {
-    gH: [CENTER.x, L.y, L.Z(0) + (L.sigmaMax + 4) * k, 1],
-    // inside the U of the turn, clear of the arc
-    gTurn: [CENTER.x, L.y, L.Z(L.far - 42), clamp01((route - 0.42) * 6)],
+    gOut: [L.xOut, L.y, L.Z(0) + (L.sigmaMax + 4) * k, route],
+    gBack: [L.xBack, L.y, L.Z(0) + (L.sigmaMax + 4) * k, clamp01((route - 0.5) * 4)],
+    gAxis: [L.xOut - 58 * k, L.y, L.Z(L.far / 2), route],
+    // Between the two strips near the farthest sample.
+    gTurn: [CENTER.x, L.y, L.Z(L.far - 47), clamp01((route - 0.42) * 6)],
     gWorst: [L.xBack + (w.s3 + 3) * k, L.y, L.Z(w.a), f >= L.iWorst ? 1 : 0],
-    gFix: [CENTER.x, L.y, L.Z(res.a), (f >= L.iResume ? 1 : 0) * (1 - clamp01(S.gS * 8))],
-    gLand: [L.xBack + (L.margin + 3) * k, L.y, L.Z(0), iReq >= 0 && g >= iReq ? 1 : 0],
+    gFix: [CENTER.x, L.y, L.Z(res.a), fixLabel],
+    gLand: [L.xBack + (L.margin + 3) * k, L.y, L.Z(0), requested ? 1 : 0],
   };
-  for (let m = 100; m < L.far; m += 100) out[`gd${m}`] = [L.xOut - 24 * k, L.y, L.Z(m), clamp01((route * routeLength(L) - m) / 40)];
+  for (let m = 100; m < L.far; m += 100) out[`gd${m}`] = [L.xOut - 24 * k, L.y, L.Z(m), clamp01((route * 2 * L.far - m) / 40)];
   return out;
 }
 
@@ -401,7 +382,9 @@ function GnssStory() {
         setBuilt(buildGnss(L));
         invalidate();
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) showStillAfterError();
+      });
     return () => {
       GNSS_VIEW.L = null;
       controller.abort();
@@ -413,7 +396,7 @@ function GnssStory() {
       Object.values(built.mats).forEach((m) => m.dispose());
       for (const g of [built.chevGeo, built.tickGeo, built.fixGeo, built.dotGeo, built.haloGeo, built.discGeo]) g.dispose();
       for (const r of [built.errOut, built.errBack, built.sigOut, built.sigBack]) r.geo.dispose();
-      for (const l of [built.routeLine, built.ring, built.sweepRing, built.marginRing, ...built.edgeLines]) l.geometry.dispose();
+      for (const l of [built.outbound, built.inbound, built.ring, built.sweepRing, built.marginRing, ...built.edgeLines]) l.geometry.dispose();
     },
     [built],
   );
@@ -441,7 +424,8 @@ function GnssStory() {
       <mesh geometry={built.errBack.geo} material={built.mats.err} renderOrder={3} />
       <primitive object={ticks} renderOrder={4} />
       <primitive object={fixes} renderOrder={4} />
-      <primitive object={built.routeLine} renderOrder={5} />
+      <primitive object={built.outbound} renderOrder={5} />
+      <primitive object={built.inbound} renderOrder={5} />
       <mesh geometry={built.chevGeo} material={built.mats.ink} renderOrder={6} />
       <group ref={(g) => void (R.dot = g)} visible={false}>
         <primitive object={built.ring} renderOrder={7} />
@@ -473,7 +457,9 @@ function useTextures(urls: string[]) {
       }
       setTex(owned);
       invalidate();
-    }).catch(() => owned.forEach(texture => texture.dispose()));
+    }).catch(() => {
+      if (live) showStillAfterError();
+    });
     return () => {
       live = false;
       owned.forEach(texture => texture.dispose());
@@ -498,10 +484,11 @@ function bindOrtho(mat: THREE.ShaderMaterial, tex: THREE.Texture[] | null) {
 }
 
 function stepOrtho(mat: THREE.ShaderMaterial, mesh: THREE.Mesh | null, ready: boolean) {
-  mat.uniforms.uReveal.value = STATE.cadReveal;
+  // Close the print before the independent Philadelphia sample is uncovered.
+  mat.uniforms.uReveal.value = Math.min(STATE.cadReveal, 1 - clamp01(STATE.depthReveal / 0.45));
   mat.uniforms.uStep.value = STATE.cadStep;
   // Warm each shader and texture once. Discarding every fragment still submits the mesh.
-  if (mesh) mesh.visible = ready && (!mesh.userData.warmed || (STATE.cadReveal > 0 && STATE.depthReveal < 0.999));
+  if (mesh) mesh.visible = ready && (!mesh.userData.warmed || mat.uniforms.uReveal.value > 0);
 }
 
 function markWarm(this: THREE.Object3D) {
@@ -616,9 +603,9 @@ function bindRelief(mat: THREE.MeshStandardMaterial, tex: THREE.Texture[] | null
 }
 
 function stepRelief(u: { uReveal: { value: number } }, mesh: THREE.Mesh | null, ready: boolean) {
-  u.uReveal.value = STATE.depthReveal;
+  u.uReveal.value = clamp01((STATE.depthReveal - 0.45) / 0.55);
   if (!mesh) return;
-  mesh.visible = ready && (!mesh.userData.warmed || STATE.depthReveal > 0);
+  mesh.visible = ready && (!mesh.userData.warmed || u.uReveal.value > 0);
   // R3F sets the geometry after constructing the mesh, so the influence array has to be made here
   if (!mesh.morphTargetInfluences || mesh.morphTargetInfluences.length !== 2) mesh.updateMorphTargets();
   const inf = mesh.morphTargetInfluences;
@@ -644,7 +631,7 @@ function Relief() {
         shader.fragmentShader.replace(
           '#include <clipping_planes_fragment>',
           `#include <clipping_planes_fragment>
-           if (iris(vUv2, uReveal) < 0.5) discard;`,
+           if (wipe(1.0 - vUv2.y, uReveal) < 0.5) discard;`,
         );
     };
     return { mat, u };
@@ -652,13 +639,18 @@ function Relief() {
   useEffect(() => {
     const controller = new AbortController();
     fetch(`/work/depth-wizard/${DEPTH_ID}-heights.bin`, { signal: controller.signal })
-      .then((r) => r.arrayBuffer())
+      .then((r) => {
+        if (!r.ok) throw new Error('Height grid unavailable');
+        return r.arrayBuffer();
+      })
       .then((b) => {
         if (controller.signal.aborted) return;
         setGeo(buildRelief(b));
         invalidate();
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) showStillAfterError();
+      });
     return () => {
       controller.abort();
     };

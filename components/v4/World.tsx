@@ -64,7 +64,7 @@ function footprint(k: RigKey, width: number, depth: number) {
     centerY: (bounds.max.y + bounds.min.y) / 4 };
 }
 
-// GNSS: the hairpin is about 44 m of plateau across and 205 m along; its end labels need about 120 px of the width
+// GNSS: the pair of strips spans about 44 m of plateau across and 205 m along; its end labels need about 120 px of the width
 // besides on a narrow screen (short forms); beside the copy, about 110 px left of home and 30 px past the turn
 const exhibits = [null, { ...footprint(RIG.gnss, 44, 205), pad: 120, sides: [110, 30] },
   { ...footprint(RIG.cad, CAD_SIZE.w, CAD_SIZE.h), pad: 0, sides: [0, 0] },
@@ -102,6 +102,7 @@ function CameraRig({ reduced }: { reduced: boolean }) {
       return;
     }
     const onMove = (e: PointerEvent) => {
+      if (isScenePaused()) return;
       pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = (e.clientY / window.innerHeight) * 2 - 1;
       invalidate();
@@ -111,7 +112,7 @@ function CameraRig({ reduced }: { reduced: boolean }) {
   }, [invalidate, reduced]);
 
   // Measure the mobile space between prose and provenance when it changes. Scroll reads no layout.
-  const slots = useRef<{ start: number; end: number; pin: number; center: number; height: number; right: number }[]>([]);
+  const slots = useRef<{ start: number; end: number; pin: number; panelHeight: number; center: number; height: number; right: number }[]>([]);
   const closeLeft = useRef(0);
   useLayoutEffect(() => {
     const elements = Array.from(document.querySelectorAll<HTMLElement>('.v4-scene-slot'));
@@ -122,17 +123,20 @@ function CameraRig({ reduced }: { reduced: boolean }) {
         const sticky = el.closest<HTMLElement>('.v4-sticky')!;
         const section = sticky.parentElement!.getBoundingClientRect();
         // On short screens the reader can scroll through the copy before the panel pins.
-        sticky.style.setProperty('--v4-panel-height', sticky.offsetHeight + 'px');
+        const panelHeight = sticky.offsetHeight;
+        sticky.style.setProperty('--v4-panel-height', panelHeight + 'px');
         const pin = parseFloat(getComputedStyle(sticky).top) || 0;
         // beside the copy (wide screens), the exhibit fits between the panel's right edge and the chapter rail
         const panel = sticky.querySelector<HTMLElement>('.v4-panel');
-        return { start: section.top + scrollY, end: section.bottom + scrollY - sticky.offsetHeight,
+        return { start: section.top + scrollY, end: section.bottom + scrollY - panelHeight, panelHeight,
           pin, center: el.offsetTop + el.offsetHeight / 2, height: el.offsetHeight,
           right: panel ? panel.getBoundingClientRect().right : 0 };
       });
       invalidate();
     };
     measure();
+    // The sticky inset can change on a height-only resize without the panel changing size.
+    window.addEventListener('resize', measure);
     const observer = new ResizeObserver(measure);
     if (closeInner) observer.observe(closeInner);
     for (const el of elements) {
@@ -140,7 +144,10 @@ function CameraRig({ reduced }: { reduced: boolean }) {
       observer.observe(el.closest<HTMLElement>('.v4-sticky')!);
       observer.observe(el.previousElementSibling!);
     }
-    return () => observer.disconnect();
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer.disconnect();
+    };
   }, [invalidate]);
 
   useFrame(({ camera, size }, dt) => {
@@ -171,7 +178,8 @@ function CameraRig({ reduced }: { reduced: boolean }) {
       if (v.hp.y < g) v.hp.setY(g);
       // once behind it, look a little ahead along the path while it is far from the pad, so the model stays in the
       // picture; while locking on, look at the aircraft itself
-      flyPosition(Math.min(1, u + 0.06), v.ht);
+      // Cap the lead in scene units so a long approach keeps the subject in frame.
+      flyPosition(Math.min(1, u + 8 / FLYBY.length), v.ht);
       v.ht.lerp(v.ap, 1 - 0.45 * far * smooth(S.flyPos));
       v.ht.setY(v.ht.y + 0.2);
       v.cp.lerp(v.hp, smooth(S.flyPos));
@@ -231,10 +239,13 @@ function CameraRig({ reduced }: { reduced: boolean }) {
         const weight = i === 0 ? Math.max(w, (1 - S.follow) * S.ov) : Math.max(0, 1 - Math.abs(S.focus - i));
         if (!weight) continue;
         const slot = slots.current[i];
-        const top = reduced ? slot.pin : Math.min(Math.max(slot.start - scrollY, slot.pin), slot.end - scrollY);
+        // Enforce the sticky panel's bottom constraint even on the first reduced-motion
+        // frame, when the computed inset can still reflect the initial header offset.
+        const pin = Math.min(slot.pin, size.height - slot.panelHeight);
+        const top = reduced ? pin : Math.min(Math.max(slot.start - scrollY, pin), slot.end - scrollY);
         const subject = exhibits[i];
         // Leave room above the geometry for its projected annotation.
-        const fit = subject ? Math.max(baseLens, subject.height * size.height / Math.max(1, slot.height - 44),
+        const fit = subject ? Math.max(baseLens, subject.height * size.height / Math.max(1, slot.height - (i === 1 ? 58 : 44)),
           subject.width * size.height / Math.max(1, size.width - 24 - (size.width < 768 ? subject.pad : 0))) : baseLens;
         const center = (top + slot.center + (subject ? 12 : 0)) / size.height - 0.5;
         shift += weight * (center + (subject?.centerY ?? 0) / fit);
@@ -279,7 +290,7 @@ function CameraRig({ reduced }: { reduced: boolean }) {
     if (Math.abs(f) > 0.001 || Math.abs(down) > 0.001) {
       const W = size.width;
       const H = size.height;
-      cam.setViewOffset(W, H, portrait ? 0 : -0.24 * W * f, -down * H, W, H);
+      cam.setViewOffset(W, H, (portrait || slots.current[0]?.height) ? 0 : -0.24 * W * f, -down * H, W, H);
     } else if (cam.view?.enabled) cam.clearViewOffset();
 
     if (Math.abs(p.x - p.sx) > 1e-3 || Math.abs(p.y - p.sy) > 1e-3) invalidate();
@@ -295,17 +306,14 @@ function PauseWhenCovered() {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') (window as unknown as { __frameloop: string }).__frameloop = frameloop;
   }, [frameloop]);
-  useEffect(
-    () =>
-      subscribeScenePause(() => {
-        if (isScenePaused()) setFrameloop('never');
-        else {
-          setFrameloop('demand');
-          invalidate();
-        }
-      }),
-    [setFrameloop, invalidate],
-  );
+  useLayoutEffect(() => {
+    const sync = () => {
+      setFrameloop(isScenePaused() ? 'never' : 'demand');
+      if (!isScenePaused()) invalidate();
+    };
+    if (isScenePaused()) sync(); // The scene can finish loading beneath an open dialog.
+    return subscribeScenePause(sync);
+  }, [setFrameloop, invalidate]);
   return null;
 }
 
@@ -321,12 +329,14 @@ function Driver({ reduced }: { reduced: boolean }) {
     let from = 0;
     let to = 0;
     let started = 0;
-    const enter = performance.now();
+    let enter = performance.now();
+    let lastPaint = enter;
+    let pausedAt = isScenePaused() ? enter : null;
     let intro = !visited.current && !reduced && window.scrollY < 40;
     visited.current = true;
     const target = () => {
       const progress = Math.min(1, Math.max(0, window.scrollY / extent));
-      return reduced ? settled(stops, progress, (innerHeight * 0.5) / extent) : progress;
+      return reduced ? settled(stops, progress, (innerHeight * 0.5) / extent) : Math.min(progress, timeline.duration());
     };
     const rebuild = () => {
       timeline?.kill();
@@ -336,7 +346,7 @@ function Driver({ reduced }: { reduced: boolean }) {
       timeline = gsap.timeline({ paused: true, defaults: { immediateRender: false } });
       stops = fill(timeline, readMarks());
       from = to = target();
-      timeline.progress(to);
+      timeline.time(to);
       invalidate();
     };
     const ease = gsap.parseEase('power3.out');
@@ -345,6 +355,7 @@ function Driver({ reduced }: { reduced: boolean }) {
       return from + (to - from) * ease((now - started) / 1100);
     };
     const onScroll = () => {
+      if (isScenePaused()) return;
       const next = target();
       if (to === next) return;
       // Sample the previous segment at event time. A scroll event can precede every
@@ -357,8 +368,10 @@ function Driver({ reduced }: { reduced: boolean }) {
     };
     const stack = gsap.parseEase('power2.inOut');
     tick.current = now => {
+      if (pausedAt !== null) return;
+      lastPaint = now;
       const progress = progressAt(now);
-      timeline.progress(progress);
+      timeline.time(progress);
       if (intro) {
         const t = Math.max(0, Math.min(1, (now - enter - 150) / 2800));
         STATE.build = stack(t);
@@ -368,12 +381,25 @@ function Driver({ reduced }: { reduced: boolean }) {
     };
     STATE.build = intro ? 0 : 1;
     rebuild();
+    const unsubscribe = subscribeScenePause(() => {
+      if (isScenePaused()) {
+        pausedAt = lastPaint;
+      } else if (pausedAt !== null) {
+        // Resume the intro and any in-flight scroll easing from their last painted frame.
+        const elapsed = performance.now() - pausedAt;
+        started += elapsed;
+        enter += elapsed;
+        pausedAt = null;
+        onScroll();
+      }
+    });
     const observer = new ResizeObserver(rebuild);
     observer.observe(document.body);
     window.addEventListener('resize', rebuild);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       observer.disconnect();
+      unsubscribe();
       window.removeEventListener('resize', rebuild);
       window.removeEventListener('scroll', onScroll);
       timeline.kill();

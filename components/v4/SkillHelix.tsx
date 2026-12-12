@@ -112,9 +112,8 @@ export default function SkillHelix({
         const fade = Math.max(0, 1 - (y / half) ** 4); // flat near the middle, so the neighbours keep their contrast
         const el = items[i];
         el.style.transform = `translate3d(${(Math.sin(th) * radius).toFixed(1)}px, ${y.toFixed(1)}px, ${(Math.cos(th) * radius).toFixed(1)}px)`;
-        // the front name and its two neighbours stay at text contrast (a neighbour at rest: opacity 0.83, about 8:1);
-        // the far side of the turn fades to a depth cue, and each name reaches the front at full contrast
-        el.style.opacity = ((0.12 + 0.88 * near) * fade).toFixed(3);
+        // Perspective and the dashed back wire convey depth. Keep every painted name readable.
+        el.style.opacity = Math.abs(y) > half ? '0' : (0.80 + 0.20 * near).toFixed(3);
         el.style.pointerEvents = near > 0.8 && fade > 0.5 ? 'auto' : 'none';
       }
       const f = Math.min(n - 1, Math.max(0, Math.round(phi / STEP)));
@@ -148,7 +147,14 @@ export default function SkillHelix({
     };
     const onFocus = (e: FocusEvent) => {
       const i = items.indexOf((e.target as HTMLElement).closest('li') as HTMLElement);
-      if (i >= 0) scrollToTurn(i / (n - 1));
+      if (i >= 0) {
+        scrollToTurn(i / (n - 1));
+        // A keyboard user must see the focused link immediately, including a Home/End jump.
+        cancelAnimationFrame(raf);
+        raf = 0;
+        phi = target = i * STEP;
+        render();
+      }
     };
     const onKey = (e: KeyboardEvent) => {
       const i = items.indexOf((e.target as HTMLElement).closest('li') as HTMLElement);
@@ -159,13 +165,13 @@ export default function SkillHelix({
       items[Math.min(n - 1, Math.max(0, next))].querySelector('a')?.focus({ preventScroll: true });
     };
     // a sideways drag turns it (vertical swipes stay the browser's own scroll: touch-action pan-y)
-    let drag: { x: number; moved: boolean } | null = null;
+    let drag: { id: number; x: number; moved: boolean } | null = null;
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
-      drag = { x: e.clientX, moved: false };
+      if (!e.isPrimary || e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, moved: false };
     };
     const onMove = (e: PointerEvent) => {
-      if (!drag) return;
+      if (drag?.id !== e.pointerId) return;
       const dx = e.clientX - drag.x;
       if (!drag.moved && Math.abs(dx) < 6) return;
       if (!drag.moved) stage.setPointerCapture(e.pointerId);
@@ -175,7 +181,8 @@ export default function SkillHelix({
       window.scrollBy({ top: (-dx * 0.012 * run) / span, behavior: 'instant' });
     };
     const onUp = (e: PointerEvent) => {
-      if (drag?.moved) {
+      if (drag?.id !== e.pointerId) return;
+      if (drag.moved && stage.hasPointerCapture(e.pointerId)) {
         stage.releasePointerCapture(e.pointerId);
         // the click that ends a drag is not a click on a link
         const swallow = (c: MouseEvent) => c.preventDefault();
@@ -184,6 +191,7 @@ export default function SkillHelix({
       }
       drag = null;
     };
+    const onLeave = () => { if (!drag?.moved) drag = null; };
     const onResize = () => {
       measure();
       kick();
@@ -199,6 +207,7 @@ export default function SkillHelix({
     ol.addEventListener('keydown', onKey);
     stage.addEventListener('pointerdown', onDown);
     stage.addEventListener('pointermove', onMove);
+    stage.addEventListener('pointerleave', onLeave);
     stage.addEventListener('pointerup', onUp);
     stage.addEventListener('pointercancel', onUp);
     return () => {
@@ -209,6 +218,7 @@ export default function SkillHelix({
       ol.removeEventListener('keydown', onKey);
       stage.removeEventListener('pointerdown', onDown);
       stage.removeEventListener('pointermove', onMove);
+      stage.removeEventListener('pointerleave', onLeave);
       stage.removeEventListener('pointerup', onUp);
       stage.removeEventListener('pointercancel', onUp);
     };

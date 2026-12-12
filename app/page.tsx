@@ -11,7 +11,7 @@ import { PROJECTS } from '@/data/projects';
 import ResumeLink from '@/components/site/ResumeLink';
 import { AVAILABILITY, EMAIL, GITHUB, LINKEDIN } from '@/data/site';
 import { MISSION, PAD_FIRST, PAD_NEXT } from '@/components/v4/mission';
-import { G_LANE, gnssText, layout, type Trial } from '@/components/v4/gnss';
+import { gnssText, layout, type Trial } from '@/components/v4/gnss';
 import gnssRecord from '@/public/data/dronecore/gnss.json';
 import './home.css';
 
@@ -34,6 +34,7 @@ const eurocHi = Math.max(...EUROC.map((e) => e.ate_rmse_m)).toFixed(3);
 const gnss = PROJECTS.find((p) => p.slug === 'gnss-denied-navigation')!;
 /** The GNSS chapter's diagram: doc 45 trial 1. Its text quotes only numbers read from that record. */
 const leg = gnssRecord.sitl_leg_doc45;
+const worstLegError = Math.max(...leg.trials.map(trial => trial.nav_err_max_m)).toFixed(2);
 const G = gnssText(layout(leg.trials[0] as unknown as Trial));
 const cad = PROJECTS.find((p) => p.slug === 'cadastraai')!;
 const depth = PROJECTS.find((p) => p.slug === 'depth-wizard')!;
@@ -172,8 +173,8 @@ export default function Home() {
               </h2>
               <p className="v4-line">{gnss.line}</p>
               <p className="v4-result">
-                A 1 km leg with GNSS off, in ArduCopter SITL: met its three limits in 2 of 2 trials{' '}
-                <span>(worst navigation error {G.worstRecord} m)</span>
+                Could the aircraft find its way home without satellite positioning? Both simulated trials met the
+                navigation limits. <span>Worst error across both trials was {worstLegError} m.</span>
               </p>
               <p className="v4-result-2">
                 EuRoC trajectory error {eurocLo}–{eurocHi} m RMSE <span>(recorded data, 3 sequences)</span>
@@ -193,38 +194,34 @@ export default function Home() {
                 </p>
                 <ol aria-label="How to read the diagram, step by step">
                   <li>
-                    <strong>The test.</strong> GNSS is switched off over home. In simulation, the aircraft flies{' '}
-                    {leg.leg_m} m out and back along one line at {leg.alt_m} m, navigating by its downward camera:
-                    how far the ground moves between frames, and occasional map fixes against a reference map.
+                    <strong>The test.</strong> In the simulator, the aircraft flies {leg.leg_m} m west and back.
+                    It estimates its position from a downward-facing camera and checks recognizable features against a map.
                   </li>
                   <li>
-                    <strong>The route.</strong> The black line is where the aircraft really was, from the simulator.
-                    Out and back were flown on the same line; they are drawn as two lanes {2 * G_LANE} m apart so both
-                    show. Arrows give the direction, ticks the distance from home.
+                    <strong>Two passes.</strong> Read the top strip from left to right on the way out, then the bottom
+                    strip from right to left on the way home. Both use the same west-position scale.
                   </li>
                   <li>
-                    <strong>The error.</strong> Copper is how far the onboard estimate was from the truth, every 5 s;
-                    the ring is that distance now. The estimate lay somewhere on the ring: the record keeps the
-                    distance, not the direction. With no map fix for about {G.gapS} s round the turn, it reached{' '}
-                    {G.worst} m.
+                    <strong>Measured error.</strong> At each sample, copper shows how far the estimate was from the
+                    simulator’s position. The ring shows that distance around the marker. The trace records distance only.
+                    The largest sampled error was {G.worst} m.
                   </li>
                   <li>
-                    <strong>The 3σ.</strong> The pale band with dashed edges is the filter’s own 3σ: the error it
-                    expected to stay within. A navigator that is wrong and knows it can still be used. Here the error
-                    stayed inside the 3σ at every sample.
+                    <strong>Estimated uncertainty.</strong> Replay the same samples. The dashed band shows how far off
+                    the filter thought it could be (3σ). The measured error stayed inside this bound at every sample
+                    before the land request.
                   </li>
                   <li>
-                    <strong>The outcome.</strong> Descending over home with no new map fixes, the 3σ kept growing. At
-                    T+{G.request} s it passed the {G.margin} m margin and the guard asked to land; touchdown was{' '}
-                    {G.touchdown} m from the start. The script fails any land request over home, so the evidence
-                    matrix counts this leg 0/2.
+                    <strong>The outcome.</strong> Near home, uncertainty grew past the {G.margin} m limit. At
+                    T+{G.request} s the software requested a landing. Touchdown was {G.touchdown} m from the start.
+                    This request counted as a failure under the mission script in both trials.
                   </li>
                 </ol>
               </div>
               <p className="v4-readout" aria-hidden>
-                <span id="v4-g-clock">T+000 s</span>
+                <span>Sample <span id="v4-g-clock">T+000 s</span></span>
                 <span>
-                  <span id="v4-g-dist">0 m</span> from home
+                  <span id="v4-g-dist">0.0 m W</span>
                 </span>
                 <span>
                   error <span id="v4-g-err">0.0 m</span>
@@ -239,46 +236,46 @@ export default function Home() {
                     <path d="M1 6H24" stroke="#1c2220" strokeWidth="2" />
                     <path d="M20 2.5 27 6l-7 3.5z" fill="#1c2220" />
                   </svg>
-                  True route (simulator)
+                  Out / return strips
                 </li>
                 <li>
                   <svg viewBox="0 0 28 12" aria-hidden>
                     <rect x="1" y="3.5" width="26" height="5" fill="#b0623a" />
                   </svg>
-                  Estimate’s error, as a half-width
+                  Measured error
                 </li>
                 <li>
                   <svg viewBox="0 0 28 12" aria-hidden>
                     <rect x="1" y="1.5" width="26" height="9" fill="#8fa38c" fillOpacity="0.45" />
                     <path d="M1 1.5H27M1 10.5H27" stroke="#4f6253" strokeWidth="1.2" strokeDasharray="3 2" />
                   </svg>
-                  Filter’s 3σ, as a half-width
+                  Uncertainty (3σ)
                 </li>
                 <li>
                   <svg viewBox="0 0 28 12" aria-hidden>
                     <path d="M1 6H27" stroke="#1c2220" strokeWidth="1" strokeOpacity="0.35" />
                     <path d="M10 2V10M15 2V10" stroke="#1c2220" strokeWidth="1.2" />
                   </svg>
-                  Map fix accepted
+                  New fixes in sample
                 </li>
                 <li>
                   <svg viewBox="0 0 28 12" aria-hidden>
                     <circle cx="14" cy="6" r="4.6" fill="none" stroke="#1c2220" strokeWidth="1.3" strokeDasharray="0.6 2" strokeLinecap="round" />
                   </svg>
-                  {G.margin} m margin for the 3σ
+                  {G.margin} m uncertainty limit
                 </li>
               </ul>
             </div>
             <div className="v4-scene-slot" aria-hidden />
             <p className="v4-caption">
-              Trial 1 of doc 45 ({leg.autopilot}), drawn from its 5 s trace on the model’s plateau. Widths are at the
-              route’s scale; T+ counts from GNSS off. The evidence matrix counts the leg 0/2 for its land request.
+              Trial 1 · {leg.autopilot}. The strips separate the two passes. Read each band from its centre to
+              its edge in metres. T+ is seconds since GNSS switched off. Samples are about 5 s apart.
             </p>
           </div>
           <Image
             className="v4-poster"
             src="/v4/gnss-map.webp"
-            alt={`The recorded GNSS-denied leg seen from above on the site model’s plateau, drawn as a hairpin: out from home, where GNSS was switched off, to the turn ${G.far} m out and back, with ticks every 100 m, the filter’s 3σ as a dashed band and the estimate’s error as a copper band, largest ${G.worst} m after about ${G.gapS} s with no map fix`}
+            alt={`Two strips show position on the outward and return passes of the simulated leg. The farthest sample was ${G.far} m west. Copper shows measured error and dashed edges show estimated uncertainty.`}
             width={1040}
             height={694}
           />

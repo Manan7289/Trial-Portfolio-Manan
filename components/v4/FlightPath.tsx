@@ -174,6 +174,7 @@ function step(b: Built, quad: THREE.Group | null, shadow: THREE.Mesh | null, blo
     if (s) {
       // off the block there is no ground to fall on
       s.visible = Number.isFinite(ground);
+      if (!s.visible) return;
       s.position.set(x, ground + 0.03, z);
       const k = 1 + h * 0.06;
       s.scale.set(k, k, k);

@@ -4,14 +4,14 @@
  *
  * What the record holds, every 5 s of the autopilot's clock after GNSS goes off (scripts/sitl/sitl_nav_down.py):
  *   t         s, autopilot time
- *   x         m, the simulator's true east position (the leg flies due west, so 0 → −499 → 0: distance from home)
+ *   x         m, the simulator's true east position (the leg flies due west, so 0 → −499 → near 0)
  *   err_m     m, horizontal distance between the companion's position estimate and the truth
  *   sigma3_m  m, the filter's own horizontal 3σ
  *   map_fixes cumulative accepted map fixes
  * plus the guard's events (GNSS-off lock, the land request when the 3σ passed the 20 m margin, LOST at low height).
  *
  * The record keeps the estimate's distance from the truth, not its direction, and only the along-track position.
- * So the diagram is one-dimensional in space: the true route is a straight line, drawn as two lanes (out above,
+ * So the diagram is one-dimensional in space: the longitudinal coordinate is drawn on two strips (out above,
  * back below) because out and back were flown on the same line; the estimate is drawn as what is known about it,
  * a band of the error's width round the truth, and a ring of that radius at the current sample. Every width is at
  * the same scale as the route. Nothing is smoothed: samples are joined by straight segments.
@@ -19,18 +19,18 @@
 import { PLATEAU as CENTER } from './rig';
 
 export type Trial = {
+  trace_fields: string[];
   trace: number[][];
   guard: [number, string][];
-  nav_err_max_m: number;
   sigma3_max_m: number;
   touchdown_from_start_m: number;
   map_fixes: number;
 };
 
-/** World units per metre. The whole hairpin (500 m, the turn and the home disc) spans about 200 units. */
+/** World units per metre. The two strips including marker space span about 200 units. */
 export const G_K = 0.36;
-/** Half the drawn gap between the two lanes, in metres (a display choice, stated on the page). */
-export const G_LANE = 30;
+/** Half the drawn gap between the two lanes, in metres (a display choice). */
+const G_LANE = 30;
 const Y = 0.3;
 /** Plateau centre. */
 const PX = CENTER.x;
@@ -41,7 +41,13 @@ export type Row = { t: number; a: number; err: number; s3: number; fixes: number
 export type GnssLayout = ReturnType<typeof layout>;
 
 export function layout(trial: Trial) {
-  const rows: Row[] = trial.trace.map((r) => ({ t: r[0], a: -r[1], err: r[2], s3: r[3], fixes: r[4] }));
+  const [time, east, error, sigma, fixes] = ['t', 'x', 'err_m', 'sigma3_m', 'map_fixes'].map(
+    field => trial.trace_fields.indexOf(field),
+  );
+  if ([time, east, error, sigma, fixes].includes(-1)) throw new Error('Missing GNSS trace field');
+  const rows: Row[] = trial.trace.map(r => ({
+    t: r[time], a: -r[east], err: r[error], s3: r[sigma], fixes: r[fixes],
+  }));
   const n = rows.length;
   let iTurn = 0;
   for (let i = 1; i < n; i++) if (rows[i].a > rows[iTurn].a) iTurn = i;
@@ -49,7 +55,7 @@ export function layout(trial: Trial) {
   const k = G_K;
   // along-track runs north (−z) from home; the span's middle sits on the plateau's centre
   const spanLo = -trial.sigma3_max_m; // the home disc
-  const spanHi = far + G_LANE; // the turn's arc
+  const spanHi = far + G_LANE; // space beyond the last sample
   const zHome = PZ + ((spanLo + spanHi) / 2) * k;
   const Z = (a: number) => zHome - a * k;
   const xOut = PX - G_LANE * k; // read from the east, −x is up the screen: the outbound lane is the upper one
@@ -65,8 +71,6 @@ export function layout(trial: Trial) {
   // the worst error in the 5 s trace, and the stretch with no new map fix round it
   let iWorst = 0;
   for (let i = 1; i < n; i++) if (rows[i].err > rows[iWorst].err) iWorst = i;
-  let g0 = iWorst;
-  while (g0 > 0 && rows[g0 - 1].fixes === rows[iWorst].fixes) g0--;
   let g1 = iWorst;
   while (g1 < n - 1 && rows[g1 + 1].fixes === rows[iWorst].fixes) g1++;
   // the first sample after the gap with a new fix, and its error
@@ -90,7 +94,6 @@ export function layout(trial: Trial) {
     iWorst,
     iResume,
     iHome,
-    gap: { outFrom: rows[g0].a, backTo: rows[Math.min(n - 1, g1)].a, iFrom: g0, iTo: g1 },
     far,
     k,
     y: Y,
@@ -105,7 +108,6 @@ export function layout(trial: Trial) {
     margin,
     t0: rows[0].t,
     t1: rows[n - 1].t,
-    worstRecord: trial.nav_err_max_m,
     sigmaMax: trial.sigma3_max_m,
     touchdown: trial.touchdown_from_start_m,
   };
@@ -127,14 +129,16 @@ export const fractionAtTime = (L: GnssLayout, t: number) => (t - L.t0) / (L.t1 -
 
 /** The diagram's labels in World's label layer, and where each sits relative to its point (CSS: .v4-label[data-place]). */
 export const GNSS_LABELS = {
-  gH: 'left',
+  gAxis: 'above',
+  gOut: 'left',
+  gBack: 'left',
   gTurn: 'center',
   gd100: 'center',
   gd200: 'center',
   gd300: 'center',
   gd400: 'center',
   gWorst: 'below',
-  gFix: 'center',
+  gFix: 'left',
   gLand: 'below',
 } as const;
 export type GnssLabelId = keyof typeof GNSS_LABELS;
@@ -146,30 +150,27 @@ export function gnssText(L: GnssLayout) {
   const worst = L.rows[L.iWorst];
   const resume = L.rows[L.iResume];
   const after = L.rows[Math.min(L.n - 1, L.iResume + 1)];
-  // the stretch between the samples where the fix count last rose before the worst error and first rose after it
-  const gapS = Math.round((resume.t - L.rows[L.gap.iFrom].t) / 10) * 10;
   const request = L.tRequest === null ? null : Math.round(L.tRequest - L.tOff);
   const far = Math.round(L.far);
   const labels: GnssLabelText = {
-    gH: ['Home · GNSS off', 'Home'],
+    gAxis: ['Position west of start (m)', 'West of start (m)'],
+    gOut: ['Out →', 'Out →'],
+    gBack: ['← Return', '← Back'],
     gTurn: [`Turn, ${far} m out`, `Turn, ${far} m`],
     gd100: ['100 m', '100'],
     gd200: ['200 m', '200'],
     gd300: ['300 m', '300'],
-    gd400: ['400 m', '400 m'],
-    gWorst: [`Largest error ${worst.err.toFixed(1)} m, after about ${gapS} s with no map fix`, `Largest error ${worst.err.toFixed(1)} m`],
-    gFix: [`Map fixes return: error ${resume.err.toFixed(1)} → ${after.err.toFixed(1)} m`, ''],
-    gLand: request === null ? ['', ''] : [`T+${request} s: 3σ passes ${L.margin} m; the guard asks to land`, `T+${request} s: land request`],
+    gd400: ['400 m', '400'],
+    gWorst: [`Largest sampled error · ${worst.err.toFixed(1)} m`, `Sample peak ${worst.err.toFixed(1)} m`],
+    gFix: [`Fixes resume · ${resume.err.toFixed(1)} → ${after.err.toFixed(1)} m`, ''],
+    gLand: request === null ? ['', ''] : [`Land request · T+${request} s`, `T+${request} s: land request`],
   };
   return {
     labels,
     far: Math.round(L.far),
     worst: worst.err.toFixed(1),
-    gapS,
     request,
     margin: L.margin,
-    sigmaMax: L.sigmaMax.toFixed(1),
     touchdown: L.touchdown.toFixed(1),
-    worstRecord: L.worstRecord.toFixed(2),
   };
 }

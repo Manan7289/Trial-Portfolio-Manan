@@ -49,7 +49,7 @@ export function ViewOptions() {
   }
   return (
     <>
-      <button type="button" className="v4-toggle" popoverTarget="v4-view-options" disabled={!available}>
+      <button type="button" className="v4-toggle" popoverTarget="v4-view-options" disabled={mode === 'pending'}>
         View options
       </button>
       <div id="v4-view-options" className="v4-options" popover="auto">
@@ -64,7 +64,7 @@ export function ViewOptions() {
           ))}
           <small>Auto follows your device setting.</small>
         </fieldset>
-        <button type="button" className="v4-toggle" onClick={toggleView}>
+        <button type="button" className="v4-toggle" onClick={toggleView} disabled={!available}>
           {mode === '3d' ? 'Light version' : '3D version'}
         </button>
       </div>

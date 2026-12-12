@@ -687,6 +687,19 @@ a:hover .arrow-up {
   height: 100%;
   border: 0;
 }
+.resume-zoom {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+}
+.resume-zoom[aria-pressed='true'] {
+  width: 200%;
+  cursor: zoom-out;
+}
+.resume-zoom:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
 .resume-page {
   display: block;
   width: 100%;

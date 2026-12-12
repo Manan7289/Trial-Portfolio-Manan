@@ -244,17 +244,27 @@ write(
 )
 
 # ---------------------------------------------------------------- test count
-base = open(os.path.join(SRC, "results", "baseline_p0.md"), encoding="utf-8").read()
-mt = re.search(r"([\d,]+) passed, (\d+) skipped, (\d+) xfailed", base)
-mc = re.search(r"`([0-9a-f]{7})`", base)
+source = "docs/research/48-implementation-plan.md"
+plan = open(os.path.join(SRC, source), encoding="utf-8").read()
+# The published checkpoint and its dated heading are recorded together in doc 48.
+commit = "42c9d91"
+heading = re.search(rf"^.*?\((\d{{4}}-\d{{2}}-\d{{2}})\).*?at `{commit}`", plan, re.M)
+checks = re.search(
+    rf"Checks at `{commit}`: pytest [^\n]*?([\d,]+) passed, (\d+) skipped, (\d+) xfailed, (\d+) failed",
+    plan,
+)
+if not heading or not checks:
+    raise ValueError(f"Missing published test checkpoint {commit} in {source}")
+passed, skipped, xfailed, failed = (int(n.replace(",", "")) for n in checks.groups())
 write(
     "tests.json",
     {
-        "passed": int(mt.group(1).replace(",", "")) if mt else None,
-        "skipped": int(mt.group(2)) if mt else None,
-        "xfailed": int(mt.group(3)) if mt else None,
-        "commit": mc.group(1) if mc else None,
-        "measured": "2026-12-07",
-        "source": "results/baseline_p0.md",
+        "passed": passed,
+        "skipped": skipped,
+        "xfailed": xfailed,
+        "failed": failed,
+        "commit": commit,
+        "measured": heading.group(1),
+        "source": source,
     },
 )

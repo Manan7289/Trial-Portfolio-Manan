@@ -35,6 +35,7 @@ The roof model and the parcel model in CadastraAI are teammates' work and are la
 | Setpoint tracking | 0.40 m RMS at 3 m/s, SITL | dronecore README |
 | Firmware | ArduCopter 4.7.2 SITL, PX4 1.16 SIH | mission records |
 | Onboard loop CPU | fast loop median 6.5–6.9 % of one laptop core (bound 10 %); 95th percentile 9.4–14.4 %, above 10 % in two of three runs; not timed on a companion computer | doc 48, P4.3 re-measured at `42c9d91` |
+| Blocked-pad demo, pad C centre | 40 m east, 170 m north of take-off | `src/dronecore/scenario/demos/demo-5h-landing-blocked.yaml`, `world.pads.C` |
 | Real flights | 0 | — |
 
 Superseded figures, kept here so they are not reintroduced: 1,782 tests (v5 profile, 2026-11-21); 2,612 tests
@@ -90,4 +91,4 @@ is Indian, and the site says so.
 | Interactive tiles | from run `v4_gamus_only` (test MAE 1.79 m) | `public/data/vision-manifest.json` |
 
 The earlier "1.41 m MAE against a 4.43 m baseline" mixed a Philadelphia-only result with a whole-test-set baseline. It
-must not come back. The resume PDF still carries it (see ASSET_REQUIREMENTS).
+was corrected in the current résumé PDF, which reports 1.68 m against the 4.43 m zero baseline.

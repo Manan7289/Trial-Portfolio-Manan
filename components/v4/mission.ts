@@ -5,6 +5,7 @@
  *
  * World frame used by the 3D scene: x = east, y = up, z = -north.
  */
+import { DRONECORE } from '@/data/facts';
 import rec from '@/public/data/dronecore/mission-demo-5h-landing-blocked-ardupilot.json';
 import type { Mission, V3 } from '@/lib/mission';
 
@@ -60,18 +61,18 @@ export const T_TAKEOFF = ev(/ARMING -> TAKEOFF/)![0];
 export const T_FIRST_LAND = firstLand[0];
 export const CRUISE_ALT = Number(ev(/^item 0: goto/)?.[1].match(/at (\d+) m/)?.[1] ?? 0);
 
-/** Pad positions: the commanded hover point over the first pad just before the recovery, and the touchdown point. */
+/** Pad positions: the commanded hover point over the first pad and the scenario's diversion target. */
 function lastDesBefore(t: number): V3 {
   let d: V3 | null = null;
   for (const s of S) if (s[0] <= t && s[4]) d = s[4] as V3;
   return d as V3;
 }
 const desB = lastDesBefore(T_RECOVERY);
-const touchdown = TRUTH[TRUTH.length - 1];
+const { eastM, northM } = DRONECORE.diversionPad;
 export const PAD_POS: Record<string, [number, number, number]> = {
   H: [0, 0, 0],
   [PAD_FIRST]: [desB[0], 0, -desB[1]],
-  [PAD_NEXT]: [touchdown[1], 0, touchdown[3]],
+  [PAD_NEXT]: [eastM, 0, -northM],
 };
 export const HOVER_ALT = desB[2];
 export const LANDING = MISSION.landing!;
