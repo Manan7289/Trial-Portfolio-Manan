@@ -36,6 +36,8 @@ const gnss = PROJECTS.find((p) => p.slug === 'gnss-denied-navigation')!;
 const leg = gnssRecord.sitl_leg_doc45;
 const worstLegError = Math.max(...leg.trials.map(trial => trial.nav_err_max_m)).toFixed(2);
 const G = gnssText(layout(leg.trials[0] as unknown as Trial));
+/** Trial 1's peak over its full record; the diagram draws only the 5 s samples, so its own peak is lower. */
+const trialPeak = leg.trials[0].nav_err_max_m.toFixed(2);
 const cad = PROJECTS.find((p) => p.slug === 'cadastraai')!;
 const depth = PROJECTS.find((p) => p.slug === 'depth-wizard')!;
 const INDEX = [dronecore, gnss, cad, depth];
@@ -174,7 +176,7 @@ export default function Home() {
               <p className="v4-line">{gnss.line}</p>
               <p className="v4-result">
                 Could the aircraft find its way home without satellite positioning? Both simulated trials met the
-                navigation limits. <span>Worst error across both trials was {worstLegError} m.</span>
+                navigation limits. <span>Peak navigation error across both full records was {worstLegError} m.</span>
               </p>
               <p className="v4-result-2">
                 EuRoC trajectory error {eurocLo}–{eurocHi} m RMSE <span>(recorded data, 3 sequences)</span>
@@ -186,11 +188,22 @@ export default function Home() {
                   screen readers and the still version; in 3D the current one is shown. */}
               <div id="v4-gnss-story" className="v4-story" data-step="1">
                 <p className="v4-stepbar" aria-hidden>
-                  {['The test', 'Route', 'Error', '3σ', 'Outcome'].map((t, i) => (
-                    <span key={t}>
-                      {i + 1} {t}
-                    </span>
-                  ))}
+                  {/* long and short forms, as the diagram's labels: a phone keeps the bar on one line */}
+                  {[['The test'], ['Two passes', 'Passes'], ['Measured error', 'Error'], ['Uncertainty', '3σ'], ['Outcome']].map(
+                    ([long, short], i) => (
+                      <span key={long}>
+                        {i + 1}{' '}
+                        {short ? (
+                          <>
+                            <span className="v4-lg-long">{long}</span>
+                            <span className="v4-lg-short">{short}</span>
+                          </>
+                        ) : (
+                          long
+                        )}
+                      </span>
+                    ),
+                  )}
                 </p>
                 <ol aria-label="How to read the diagram, step by step">
                   <li>
@@ -204,7 +217,8 @@ export default function Home() {
                   <li>
                     <strong>Measured error.</strong> At each sample, copper shows how far the estimate was from the
                     simulator’s position. The ring shows that distance around the marker. The trace records distance only.
-                    The largest sampled error was {G.worst} m.
+                    The largest error among these 5 s samples was {G.worst} m. The trial’s peak, {trialPeak} m, fell
+                    between samples.
                   </li>
                   <li>
                     <strong>Estimated uncertainty.</strong> Replay the same samples. The dashed band shows how far off
